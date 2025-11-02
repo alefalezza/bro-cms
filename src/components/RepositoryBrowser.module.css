@@ -1,0 +1,49 @@
+.repositoryBrowser {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  width: 100%;
+  flex: 1;
+}
+
+.sidebar {
+  padding: 1.5rem;
+  overflow-y: auto;
+  border-right: 2px solid #667eea;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: 100vh;
+}
+
+.sidebar h2 {
+  margin-top: 0;
+  margin-bottom: 1.5rem;
+  font-size: 1.25rem;
+  color: #667eea;
+}
+
+.content {
+  padding: 1.5rem;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+}
+
+.readmeViewer {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.readmeViewer h2 {
+  margin: 0 0 1rem 0;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #888;
+  font-size: 1.125rem;
+}

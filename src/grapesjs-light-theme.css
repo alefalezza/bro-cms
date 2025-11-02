@@ -1,0 +1,105 @@
+/* GrapesJS Light Theme Overrides using app CSS variables */
+:root {
+  --gjs-primary-color: var(--color-primary);
+  --gjs-secondary-color: var(--color-text-secondary);
+  --gjs-tertiary-color: var(--color-text);
+  --gjs-font-color: var(--color-text);
+  --gjs-main-color: var(--color-surface);
+  --gjs-soft-color: var(--color-surface-alt);
+  --gjs-border-color: var(--color-border);
+  --gjs-danger-color: var(--color-danger);
+  --gjs-page-bg: var(--color-bg);
+}
+
+.gjs-editor {
+  background: var(--color-bg) !important;
+  color: var(--color-text) !important;
+  font-family: inherit;
+}
+
+.gjs-one-bg { background: var(--color-surface) !important; }
+.gjs-two-bg { background: var(--color-surface-alt) !important; }
+.gjs-three-bg { background: var(--color-bg) !important; }
+
+.gjs-one-color { color: var(--color-text) !important; }
+.gjs-two-color { color: var(--color-text-secondary) !important; }
+.gjs-three-color { color: var(--color-primary) !important; }
+
+.gjs-one-border { border-color: var(--color-border) !important; }
+.gjs-two-border { border-color: var(--color-border) !important; }
+.gjs-three-border { border-color: var(--color-border-accent) !important; }
+
+/* Panels */
+.gjs-editor .gjs-pn-panels, .gjs-editor .gjs-pn-panel, .gjs-editor .gjs-pn-views, .gjs-editor .gjs-pn-options,
+.gjs-editor .gjs-pn-devices-c, .gjs-editor .gjs-pn-actions, .gjs-editor .gjs-pn-views-container {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+.gjs-editor .gjs-pn-panel { border-bottom: 1px solid var(--color-border); }
+.gjs-editor .gjs-pn-btn { color: var(--color-text-secondary) !important; }
+.gjs-editor .gjs-pn-btn:hover { color: var(--color-text) !important; background: var(--color-surface-alt) !important; }
+.gjs-editor .gjs-pn-btn.gjs-pn-active { background: var(--color-surface-alt) !important; color: var(--color-text) !important; }
+.gjs-editor .gjs-pn-btn svg { fill: currentColor !important; }
+
+/* Panel buttons */
+/* Basic panel button styling (fallback) */
+.gjs-pn-btn { color: var(--color-text-secondary); }
+.gjs-pn-btn:hover { color: var(--color-text); background: var(--color-surface-alt); }
+.gjs-pn-btn.gjs-pn-active { color: var(--color-text); background: var(--color-surface-alt); }
+
+/* Block Manager */
+#gjs-basic-actions { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 4px; padding: .25rem .5rem; }
+.gjs-blocks-c, .gjs-editor .gjs-blocks-c { background: var(--color-surface) !important; }
+.gjs-block { background: var(--color-surface-alt) !important; border: 1px solid var(--color-border) !important; color: var(--color-text) !important; }
+.gjs-block:hover { border-color: var(--color-border-accent) !important; background: #e2e8ef !important; }
+.gjs-block svg { fill: var(--color-text-secondary) !important; }
+.gjs-block:hover svg { fill: var(--color-text) !important; }
+
+/* Modal */
+.gjs-mdl-container { background: var(--color-surface) !important; color: var(--color-text) !important; border: 1px solid var(--color-border) !important; }
+.gjs-mdl-dialog { background: var(--color-surface) !important; }
+.gjs-mdl-header { background: var(--color-surface-alt) !important; border-bottom: 1px solid var(--color-border) !important; }
+
+/* Inputs */
+.gjs-field input, .gjs-field textarea { background: var(--color-surface-alt); color: var(--color-text); border: 1px solid var(--color-border); }
+.gjs-field input:focus, .gjs-field textarea:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 2px rgba(13,110,253,.15); }
+
+/* Tooltips */
+.gjs-tooltip { background: var(--color-text); color: var(--color-surface); }
+
+/* Canvas */
+.gjs-cv-canvas { background: #ffffff; }
+
+/* Scrollbars inside editor */
+.gjs-editor ::-webkit-scrollbar-track { background: var(--color-surface-alt); }
+.gjs-editor ::-webkit-scrollbar-thumb { background: #c2c9d1; border-radius: 8px; }
+.gjs-editor ::-webkit-scrollbar-thumb:hover { background: #a8b0b9; }
+
+/* Selection */
+.gjs-selected { outline: 2px solid var(--color-primary); }
+
+/* Code Viewer */
+.gjs-cv-view { background: var(--color-surface-alt); color: var(--color-text); }
+
+/* Category titles */
+.gjs-block-category .gjs-title { background: var(--color-surface-alt); color: var(--color-text-secondary); }
+
+/* Trait Manager, Style Manager */
+.gjs-trt-traits, .gjs-sm-sectors, .gjs-trt-trait,
+.gjs-sm-sector, .gjs-sm-property { background: var(--color-surface) !important; color: var(--color-text) !important; }
+.gjs-sm-sector .gjs-sm-sector-title { background: var(--color-surface-alt) !important; color: var(--color-text-secondary) !important; }
+.gjs-sm-property .gjs-label { color: var(--color-text-secondary) !important; }
+
+/* Layers Panel */
+.gjs-layer-manager, .gjs-layers, .gjs-layer { background: var(--color-surface) !important; color: var(--color-text) !important; }
+.gjs-layer.gjs-selected { background: var(--color-surface-alt) !important; }
+
+/* Device Selector Dropdown */
+.gjs-pn-devices-c .gjs-pn-devices { background: var(--color-surface-alt) !important; border: 1px solid var(--color-border) !important; }
+
+/* Code import modal textarea etc */
+.gjs-mdl-container textarea, .gjs-mdl-container input { background: var(--color-surface-alt) !important; color: var(--color-text) !important; }
+
+/* Force transparent backgrounds removed */
+.gjs-editor .gjs-blocks-c, .gjs-editor .gjs-trt-traits, .gjs-editor .gjs-sm-sectors { box-shadow: none !important; }
