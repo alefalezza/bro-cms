@@ -1,6 +1,7 @@
 import { Octokit } from '@octokit/rest'
 import { useCallback, useEffect, useState } from 'react'
 import styles from './RepositoryList.module.css'
+import { useNavigate } from 'react-router-dom'
 
 interface Repository {
   id: number
@@ -21,6 +22,7 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
   const [repositories, setRepositories] = useState<Repository[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const navigate = useNavigate();
   const loadRepositories = useCallback(async () => {
     setIsLoading(true)
     setError(null)
@@ -44,7 +46,7 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
           // } catch {
           //   return null
           // }
-          return true; // temporary list all repositories
+          return repo; // temporary list all repositories
         })
       )
 
@@ -57,6 +59,10 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
       setIsLoading(false)
     }
   }, [octokit])
+
+  const onViewReadme = () => {
+    // TODO implement
+  }
 
   useEffect(() => {
     loadRepositories()
@@ -78,7 +84,15 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
             {repo.description && (
               <div className={styles.repoDescription}>{repo.description}</div>
             )}
-            {repo.private && <span className={styles.badge}>Private</span>}
+          {repo.private && <span className={styles.badge}>Private</span>}
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <button className="btn-secondary" onClick={() => onViewReadme(repo.owner.login, repo.name)}>
+              View README
+            </button>
+            <button className="btn-secondary" onClick={() => navigate(`/repo/${repo.owner.login}/${repo.name}`)}>
+              Browse Contents
+            </button>
+          </div>
           </div>
       ))}
     </div>
