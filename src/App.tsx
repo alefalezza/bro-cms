@@ -5,7 +5,6 @@ import './App.css'
 import { LoginForm } from './components/LoginForm'
 import { RepositoryBrowser } from './components/RepositoryBrowser'
 import { useGitHubAuth } from './hooks/useGitHubAuth'
-import { HtmlEditor } from './pages/HtmlEditor'
 import { RepositoryContents } from './pages/RepositoryContents'
 
 function App() {
@@ -40,9 +39,8 @@ function App() {
           <LoginForm onLogin={login} isLoading={isLoading} />
         ) : octokit ? (
           <Routes>
-            <Route path="/" element={<RepositoryBrowser octokit={octokit} />} />
-            <Route path="/repo/:owner/:repo" element={<RepositoryContents octokit={octokit} />} />
-            <Route path="/edit/:owner/:repo/:path" element={<HtmlEditor octokit={octokit} />} />
+              <Route path="/" element={<RepositoryBrowser octokit={octokit} />} />
+              <Route path="/repo/:owner/:repo" element={<RepositoryContents octokit={octokit} />} />
           </Routes>
         ) : null}
       </main>
