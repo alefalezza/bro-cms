@@ -1,12 +1,23 @@
 # Bro - Github CMS
 
-This is a simple CMS that allows to edit html pages from your github repositories.
+This is a CMS for Bro-managed websites in GitHub repositories.
 
-> Please note that you can access anly to repositories that contain `bro.config.json`, `readme.md` and `index.html` files in the main directory. 
+> Bro recognizes non-empty sites with valid `/bro/config.json` and empty repositories ready for initialization.
+
+## Bro Repository Layout
+
+Bro configuration lives at `/bro/config.json`. The following paths are reserved for future Bro working files; their formats and behavior are not yet defined:
+
+- `/bro/pages.json`
+- `/bro/pages/`
+- `/bro/navigation.json`
+- `/bro/redirects.json`
+- `/bro/assets.json`
+- `/bro/assets/`
 
 ## Next steps
 
 - cache repository list and allow user to manually refresh it
-- design a schema for `bro.config.json`, that should contain cms configurations, website configuration and menu(s)
+- design a schema for `/bro/config.json`, containing CMS and website configuration
 - allow user to create and delete pages
 - manage assets (i.e.: upload images)

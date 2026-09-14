@@ -23,7 +23,7 @@ export async function filterEligibleRepositories(
 
       try {
         const response = await fetchConfig(
-          `https://raw.githubusercontent.com/${repository.owner.login}/${repository.name}/HEAD/bro.config.json`,
+          `https://raw.githubusercontent.com/${repository.owner.login}/${repository.name}/HEAD/bro/config.json`,
         )
         if (!response.ok) return null
         JSON.parse(await response.text())

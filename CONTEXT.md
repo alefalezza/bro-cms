@@ -74,7 +74,7 @@ Any selected non-production Git branch containing a valid Site. The Branches scr
 
 ### Page
 
-Website Page with stable `pageId`. `bro/pages.json` stores Page catalog metadata. `bro/content/<pageId>.json` stores canonical values. A valid Site can contain zero Pages, so initialization leads to an empty Page list. Page deletion is staged locally and takes effect in GitHub on next successful Save or Publish.
+Website Page with stable `pageId`. `/bro/pages.json` and `/bro/pages/` are reserved for future Page working files; their file formats and behavior remain undefined. A valid Site can contain zero Pages.
 
 ### Language And Translation Group
 
@@ -82,11 +82,11 @@ Future-ready contract metadata for multilingual Sites. A Page may carry configur
 
 ### Menu
 
-User-facing name for canonical Navigation. A Menu is a named, ordered tree in optional `bro/navigation.json`. Items may link to Pages by `pageId`, use safe external URLs, or form destinationless groups. Menu references block Page deletion until retargeted or removed.
+User-facing name for canonical Navigation. `/bro/navigation.json` is reserved for future navigation working data; its file format and behavior remain undefined.
 
 ### Redirect
 
-Future-ready canonical URL rule in optional `bro/redirects.json`. The contract retains Redirect records and IDs for a later capability. MVP does not read, validate, mutate, render, or expose Redirects; Page/Menu commits preserve the untouched document.
+`/bro/redirects.json` is reserved for future redirect working data; its file format and behavior remain undefined.
 
 ### Template And Bro Slot
 
@@ -94,7 +94,7 @@ Developer-authored repository-local Template discovered under `templates/`. A Te
 
 ### Canonical Content
 
-Versioned JSON under `bro/` is canonical, human-readable source of editable content. Framework output is derived and never becomes a second editable content source.
+`/bro/assets.json` and `/bro/assets/` are reserved for future asset working data; their file formats and behavior remain undefined.
 
 ### Framework Profile
 
