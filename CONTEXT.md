@@ -58,7 +58,7 @@ Person who authenticates with GitHub and manages repositories permitted by GitHu
 
 ### GitHub Session
 
-Authentication context for direct GitHub API access. First release uses manually supplied Fine-grained Personal Access Token restricted to selected repositories and minimum permissions. Default storage is `sessionStorage`; explicit Remember me uses `localStorage`.
+Authentication context for direct GitHub API access. First release uses manually supplied Fine-grained Personal Access Token restricted to selected repositories and minimum permissions. Storage persists in `localStorage` until User explicitly signs out of Bro CMS.
 
 ### Connected Repository And Site
 

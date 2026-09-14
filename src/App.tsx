@@ -1,11 +1,9 @@
 import { Octokit } from '@octokit/rest'
 import { useEffect, useState } from 'react'
-import { Route, Routes } from 'react-router-dom'
 import './App.css'
 import { LoginForm } from './components/LoginForm'
 import { RepositoryBrowser } from './components/RepositoryBrowser'
 import { useGitHubAuth } from './hooks/useGitHubAuth'
-import { RepositoryContents } from './pages/RepositoryContents'
 
 function App() {
   const { token, user, login, logout, isLoading } = useGitHubAuth()
@@ -38,10 +36,7 @@ function App() {
         {!token ? (
           <LoginForm onLogin={login} isLoading={isLoading} />
         ) : octokit ? (
-          <Routes>
-              <Route path="/" element={<RepositoryBrowser octokit={octokit} />} />
-              <Route path="/repo/:owner/:repo" element={<RepositoryContents octokit={octokit} />} />
-          </Routes>
+          <RepositoryBrowser octokit={octokit} />
         ) : null}
       </main>
     </div>

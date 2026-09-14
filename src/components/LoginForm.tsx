@@ -1,4 +1,5 @@
-import { useState, FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { githubTokenCreationUrl } from '../auth/githubAuth'
 
 interface LoginFormProps {
   onLogin: (token: string) => Promise<void>
@@ -20,7 +21,7 @@ export function LoginForm({ onLogin, isLoading }: LoginFormProps) {
 
     try {
       await onLogin(token)
-    } catch (err) {
+    } catch {
       setError('Invalid token. Please check your Personal Access Token.')
     }
   }
@@ -30,30 +31,30 @@ export function LoginForm({ onLogin, isLoading }: LoginFormProps) {
       <div className="login-card">
         <h2>Login to GitHub</h2>
         <p className="login-instructions">
-          Enter your GitHub Personal Access Token to access repositories.
+           Create a fine-grained GitHub Personal Access Token for Bro-managed repositories, then paste it below.
         </p>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="token">Personal Access Token</label>
+             <label htmlFor="token">Fine-grained Personal Access Token</label>
             <input
               type="password"
               id="token"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+               placeholder="github_pat_xxxxxxxxxxxxxxxxxxxx"
               disabled={isLoading}
               className="input"
             />
             <small className="help-text">
               Create a token at{' '}
               <a
-                href="https://github.com/settings/tokens/new?scopes=repo"
+                 href={githubTokenCreationUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                github.com/settings/tokens
+                 prefilled GitHub token form
               </a>
-              {' '}with 'repo' scope.
+               {' '}Choose resource owner and only repositories Bro manages before generating it. Keep write access for Contents.
             </small>
           </div>
           {error && <div className="error-message">{error}</div>}
