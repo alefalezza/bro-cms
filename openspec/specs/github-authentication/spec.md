@@ -18,7 +18,7 @@ The system SHALL identify the credential as a GitHub fine-grained personal acces
 - **THEN** GitHub displays prefilled Bro CMS name, description, non-expiring lifetime, and Contents write permission while the user selects resource owner and allowed repositories
 
 ### Requirement: Token validation and eligible repository listing
-The system SHALL validate a submitted fine-grained personal access token with GitHub before treating the user as authenticated. It SHALL list accessible repositories that either contain valid `bro.config.json` or are empty and ready for Bro initialization; repositories that are non-empty and lack valid Bro configuration SHALL not be listed.
+The system SHALL validate a submitted fine-grained personal access token with GitHub before treating the user as authenticated. It SHALL list accessible repositories that either contain valid `/bro/config.json` or are empty and ready for Bro initialization; repositories that are non-empty and lack valid Bro configuration SHALL not be listed.
 
 #### Scenario: Valid fine-grained token
 - **WHEN** a user submits a valid fine-grained personal access token
@@ -29,7 +29,7 @@ The system SHALL validate a submitted fine-grained personal access token with Gi
 - **THEN** the system lists it as ready for Bro initialization
 
 #### Scenario: Unconfigured non-empty repository
-- **WHEN** an accessible repository has content but does not contain valid `bro.config.json`
+- **WHEN** an accessible repository has content but does not contain valid `/bro/config.json`
 - **THEN** the system does not list the repository
 
 #### Scenario: Invalid or revoked token

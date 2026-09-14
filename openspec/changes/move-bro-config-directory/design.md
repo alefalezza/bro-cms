@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for motivation. Repository eligibility currently fetches root-level `bro.config.json`, while project documentation already describes several `bro/` paths. No migration compatibility is required: the new location is the canonical contract.
+See proposal.md for motivation. Repository eligibility and documentation use `/bro/config.json`, while the `/bro` directory also reserves paths for future working files.
 
 ## Goals / Non-Goals
 
@@ -13,16 +13,13 @@ See proposal.md for motivation. Repository eligibility currently fetches root-le
 **Non-Goals:**
 
 - Reading, writing, validating, or creating the reserved page, navigation, redirect, and asset files.
-- Backward-compatible recognition of root-level `bro.config.json`.
 - Implementing repository initialization UI or content management.
 
 ## Decisions
 
 ### Use `/bro/config.json` exclusively
 
-All configuration lookup, configured-repository filtering, and documentation move to `/bro/config.json`. A single canonical location avoids ambiguous repository state.
-
-Alternative: accept both paths indefinitely. Rejected because it preserves an ambiguous contract and delays migration.
+All configuration lookup, configured-repository filtering, and documentation use `/bro/config.json`. A single canonical location avoids ambiguous repository state.
 
 ### Reserve paths without defining schemas
 
@@ -32,11 +29,4 @@ Alternative: create placeholder files now. Rejected because empty schemas would 
 
 ## Risks / Trade-offs
 
-- Existing repositories with only root-level configuration disappear from configured listings → migration requires moving the file to `/bro/config.json`.
 - Future path details may need revision → only names are committed now; formats remain deferred.
-
-## Migration Plan
-
-1. Change Bro lookup logic and documentation to `/bro/config.json`.
-2. Existing site owners move `bro.config.json` into `bro/config.json` in their repositories.
-3. Roll back by restoring root-path lookup only if migration must be abandoned; do not support both locations simultaneously.
