@@ -1,5 +1,9 @@
 # Agent Instructions
 
+## GitHub API
+
+- MUST invoke GitHub APIs through the `@octokit/rest` SDK (Octokit). Do not use direct `fetch` calls to GitHub APIs or `raw.githubusercontent.com` URLs.
+
 ## Tests
 
 - MUST add or update tests for every behavior change and bug fix.

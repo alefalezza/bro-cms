@@ -23,7 +23,7 @@ Next iteration will include:
 
 ## Architecture
 
-Bro is permanently browser-only. It has no backend, proxy, third-party content store, or server-side session. GitHub APIs are called directly from the browser. Client secrets must never ship to browser code.
+Bro is permanently browser-only. It has no backend, proxy, third-party content store, or server-side session. GitHub APIs are called directly from the browser through the `@octokit/rest` SDK. Client secrets must never ship to browser code.
 
 ```text
 React UI
