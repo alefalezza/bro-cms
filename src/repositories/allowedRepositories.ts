@@ -11,9 +11,13 @@ export type EligibleRepository = GitHubRepository & {
   status: 'configured' | 'ready-to-initialize'
 }
 
+export interface BroConfigReader {
+  readConfig(owner: string, repository: string): Promise<string>
+}
+
 export async function filterEligibleRepositories(
   repositories: GitHubRepository[],
-  fetchConfig: typeof fetch = fetch,
+  configReader: BroConfigReader,
 ): Promise<EligibleRepository[]> {
   const eligible = await Promise.all(
     repositories.map(async (repository) => {
@@ -22,11 +26,7 @@ export async function filterEligibleRepositories(
       }
 
       try {
-        const response = await fetchConfig(
-          `https://raw.githubusercontent.com/${repository.owner.login}/${repository.name}/HEAD/bro/config.json`,
-        )
-        if (!response.ok) return null
-        JSON.parse(await response.text())
+        JSON.parse(await configReader.readConfig(repository.owner.login, repository.name))
         return { ...repository, status: 'configured' as const }
       } catch {
         return null

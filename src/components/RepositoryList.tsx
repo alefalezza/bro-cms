@@ -25,7 +25,21 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
       })
 
       const repositories = data as GitHubRepository[]
-      setRepositories(await filterEligibleRepositories(repositories))
+      setRepositories(await filterEligibleRepositories(repositories, {
+        async readConfig(owner, repository) {
+          const { data } = await octokit.repos.getContent({
+            owner,
+            repo: repository,
+            path: 'bro/config.json',
+          })
+
+          if (Array.isArray(data) || data.type !== 'file') {
+            throw new Error('Bro configuration is not a file')
+          }
+
+          return atob(data.content)
+        },
+      }))
     } catch (err) {
       setError('Failed to load repositories')
       console.error(err)
