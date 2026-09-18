@@ -37,7 +37,7 @@ React owns navigation, interaction state, rendering, feedback, and accessibility
 
 The Worker owns application coordination, selected-branch state, pending Page/Menu changes, validation, and adapter orchestration. It exposes application-shaped functions with presentation-ready outcomes; it never exposes provider payloads or canonical JSON strings to React.
 
-Dedicated Workers cannot access Web Storage. A narrow main-thread credential bridge owns PAT storage in `sessionStorage` or, after explicit consent, `localStorage`. It passes session material to the Worker only in memory. IndexedDB cache records must never contain tokens.
+Dedicated Workers cannot access Web Storage. A narrow main-thread credential bridge owns PAT storage in `localStorage`. It passes session material to the Worker only in memory. IndexedDB cache records must never contain tokens.
 
 ### GitHub Authority And Cache
 

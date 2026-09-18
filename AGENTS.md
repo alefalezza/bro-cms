@@ -15,3 +15,13 @@
 - Tests MUST isolate external dependencies with mocks. Mocks MUST be minimal, test-relevant, and maintained with the behavior they represent.
 - Mocks SHOULD use types from the production code or authoritative API documentation. Do not use untyped mock payloads when an applicable type exists.
 - MUST run relevant tests after changes, then run project test suite, lint, and production build when available. Report unavailable verification commands and reason.
+
+## Specifications
+
+- Specifications MUST be rigorous and, where useful, include exhaustive UML diagrams in Mermaid format that explain system behavior.
+- Specifications MUST include example code where needed to clarify intended behavior or integration.
+
+## Code Quality
+
+- Code MUST contain minimal English comments where they reduce reader cognitive load.
+- After every task and successful test execution, MUST launch a sub-agent to perform a complete code review. The review MUST identify all logic errors and unclear code.
