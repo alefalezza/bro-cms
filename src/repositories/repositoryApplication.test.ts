@@ -18,6 +18,7 @@ describe('repository application API', () => {
     const inspector: RepositoryInspector = {
       list: async () => [repository],
       inspect: async () => ({ repository, rootEntries: [{ name: 'bro', type: 'directory' }], config: configured }),
+      initialize: async () => undefined,
     }
 
     await expect(app(inspector).listRepositories()).resolves.toEqual([{ ...repository, status: 'configured' }])
@@ -26,7 +27,27 @@ describe('repository application API', () => {
     })
   })
 
-  it('rejects a repository that became unsupported after listing', async () => {
+  it('initializes a repository only after revalidation', async () => {
+    const initialize = async () => undefined
+    const inspector: RepositoryInspector = {
+      list: async () => [repository],
+      inspect: async () => ({ repository, rootEntries: [], config: null }),
+      initialize,
+    }
+
+    await expect(app(inspector).initialize(repository)).resolves.toBeUndefined()
+  })
+
+  it('rejects initialization when repository metadata is invalid', async () => {
+    const inspector: RepositoryInspector = {
+      list: async () => [],
+      inspect: async () => ({ repository, rootEntries: [], config: null }),
+      initialize: async () => undefined,
+    }
+    await expect(app(inspector).initialize({ ...repository, defaultBranch: '' })).rejects.toThrow('metadata is invalid')
+  })
+
+  it('rejects initialization when the repository is no longer eligible', async () => {
     let valid = true
     const inspector: RepositoryInspector = {
       list: async () => [repository],
@@ -35,11 +56,13 @@ describe('repository application API', () => {
         rootEntries: valid ? [{ name: 'bro', type: 'directory' }] : [{ name: 'content', type: 'directory' }],
         config: valid ? configured : null,
       }),
+      initialize: async () => undefined,
     }
     const application = app(inspector)
 
     await application.listRepositories()
     valid = false
     await expect(application.select(repository)).resolves.toEqual({ kind: 'unavailable' })
+    await expect(application.initialize(repository)).rejects.toThrow('no longer eligible')
   })
 })

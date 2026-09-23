@@ -26,6 +26,23 @@ export class OctokitRepositoryInspector implements RepositoryInspector {
     return { repository, rootEntries, config: config?.content ?? null, configPresent: config?.present ?? false }
   }
 
+  async initialize(repository: RepositorySummary): Promise<void> {
+    const content = JSON.stringify({
+      version: '1.0.0',
+      websiteName: repository.name,
+      framework: 'astro',
+      productionBranch: repository.defaultBranch,
+    }, null, 2)
+    await this.octokit.repos.createOrUpdateFileContents({
+      owner: repository.owner,
+      repo: repository.name,
+      path: 'bro/config.json',
+      message: 'Initialize Bro CMS',
+      content: encodeBase64(content),
+      branch: repository.defaultBranch,
+    })
+  }
+
   private async readRootEntries(repository: RepositorySummary): Promise<RepositoryInspection['rootEntries']> {
     try {
       const { data } = await this.octokit.repos.getContent({
@@ -57,6 +74,10 @@ export class OctokitRepositoryInspector implements RepositoryInspector {
       throw error
     }
   }
+}
+
+function encodeBase64(content: string): string {
+  return btoa(unescape(encodeURIComponent(content)))
 }
 
 function isNotFound(error: unknown): boolean {

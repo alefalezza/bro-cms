@@ -11,6 +11,7 @@ const clientApi = {
   setToken: vi.fn(async () => undefined),
   listRepositories: vi.fn(),
   select: vi.fn(),
+  initialize: vi.fn(async () => undefined),
   clear: vi.fn(async () => undefined),
   terminate: vi.fn(),
 }
@@ -93,15 +94,30 @@ describe('repository routing', () => {
     expect(await screen.findByRole('heading', { name: 'Index' })).toBeTruthy()
   })
 
-  it('opens the provisional Setup page after selecting an initializable repository', async () => {
+  it('initializes an eligible repository from Setup and opens the empty index', async () => {
     const initializable = { ...repository, status: 'ready-to-initialize' as const }
     clientApi.listRepositories.mockResolvedValue([initializable])
     clientApi.select.mockResolvedValue({ kind: 'setup', repository: initializable })
     render(<BrowserRouter><App /></BrowserRouter>)
 
-    expect(await screen.findByText('Ready to initialize')).toBeTruthy()
     await userEvent.click(await screen.findByRole('button', { name: /site/i }))
+    expect(await screen.findByRole('button', { name: 'Inizializza Bro in questo repository' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Inizializza Bro in questo repository' }))
 
-    expect(await screen.findByRole('heading', { name: 'Setup' })).toBeTruthy()
+    expect(clientApi.initialize).toHaveBeenCalledWith(initializable)
+    expect(await screen.findByRole('heading', { name: 'Index' })).toBeTruthy()
+  })
+
+  it('keeps Setup visible when initialization fails', async () => {
+    const initializable = { ...repository, status: 'ready-to-initialize' as const }
+    clientApi.listRepositories.mockResolvedValue([initializable])
+    clientApi.select.mockResolvedValue({ kind: 'setup', repository: initializable })
+    clientApi.initialize.mockRejectedValueOnce(new Error('conflict'))
+    render(<BrowserRouter><App /></BrowserRouter>)
+
+    await userEvent.click(await screen.findByRole('button', { name: /site/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Inizializza Bro in questo repository' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Index' })).toBeNull()
   })
 })

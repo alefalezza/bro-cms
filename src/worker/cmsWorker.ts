@@ -9,6 +9,7 @@ type Request =
   | { id: number; command: 'setToken'; token: string }
   | { id: number; command: 'listRepositories' }
   | { id: number; command: 'select'; repository: RepositorySummary }
+  | { id: number; command: 'initialize'; repository: RepositorySummary }
   | { id: number; command: 'clear' }
 
 self.onmessage = async ({ data }: MessageEvent<Request>) => {
@@ -18,6 +19,7 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
       case 'setToken': application.setToken(data.token); break
       case 'listRepositories': result = await application.listRepositories(); break
       case 'select': result = await application.select(data.repository); break
+      case 'initialize': await application.initialize(data.repository); break
       case 'clear': application.clear(); break
     }
     self.postMessage({ id: data.id, result })

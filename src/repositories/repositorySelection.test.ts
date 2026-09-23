@@ -47,6 +47,7 @@ describe('repository selection', () => {
     const inspector: RepositoryInspector = {
       list: async () => [repository],
       inspect: async () => { throw new Error('Forbidden') },
+      initialize: async () => undefined,
     }
     await expect(listEligibleRepositories(inspector)).resolves.toEqual([])
   })

@@ -23,6 +23,7 @@ export type EligibleRepository = RepositorySummary & {
 export interface RepositoryInspector {
   list(): Promise<RepositorySummary[]>
   inspect(repository: RepositorySummary): Promise<RepositoryInspection>
+  initialize(repository: RepositorySummary): Promise<void>
 }
 
 export function classifyRepository(inspection: RepositoryInspection): EligibleRepository | null {
@@ -50,6 +51,27 @@ export async function listEligibleRepositories(inspector: RepositoryInspector): 
     }
   }))
   return eligible.filter((repository): repository is EligibleRepository => repository !== null)
+}
+
+export async function initializeRepository(
+  inspector: RepositoryInspector,
+  repository: RepositorySummary,
+): Promise<void> {
+  if (!hasUsableRepositoryMetadata(repository)) throw new Error('Repository metadata is invalid')
+  const eligible = await selectRepository(inspector, repository)
+  if (!eligible || eligible.status !== 'ready-to-initialize') throw new Error('Repository is no longer eligible for initialization')
+  if (eligible.id !== repository.id || eligible.owner !== repository.owner || eligible.name !== repository.name) {
+    throw new Error('Repository identity changed during revalidation')
+  }
+  if (!hasUsableRepositoryMetadata(eligible)) throw new Error('Repository metadata is invalid')
+  await inspector.initialize(eligible)
+}
+
+function hasUsableRepositoryMetadata(repository: RepositorySummary): boolean {
+  return Number.isInteger(repository.id) && repository.id > 0
+    && repository.owner.trim().length > 0
+    && repository.name.trim().length > 0
+    && repository.defaultBranch.trim().length > 0
 }
 
 export async function selectRepository(

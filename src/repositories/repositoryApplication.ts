@@ -1,6 +1,7 @@
 import { Octokit } from '@octokit/rest'
 import { OctokitRepositoryInspector } from './octokitRepositoryInspector'
 import {
+  initializeRepository,
   listEligibleRepositories,
   selectRepository,
   type EligibleRepository,
@@ -40,6 +41,10 @@ export class RepositoryApplication {
     return selected.status === 'configured'
       ? { kind: 'site', repository: selected }
       : { kind: 'setup', repository: selected }
+  }
+
+  async initialize(repository: RepositorySummary): Promise<void> {
+    await initializeRepository(this.requireInspector(), repository)
   }
 
   private requireInspector(): RepositoryInspector {

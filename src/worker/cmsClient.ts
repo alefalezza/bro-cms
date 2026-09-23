@@ -5,6 +5,7 @@ export interface CmsClient {
   setToken(token: string): Promise<void>
   listRepositories(): Promise<EligibleRepository[]>
   select(repository: RepositorySummary): Promise<SelectionOutcome>
+  initialize(repository: RepositorySummary): Promise<void>
   clear(): Promise<void>
   terminate(): void
 }
@@ -47,6 +48,7 @@ export function createCmsClient(): CmsClient {
     setToken: (token) => call<void>({ command: 'setToken', token }),
     listRepositories: () => call<EligibleRepository[]>({ command: 'listRepositories' }),
     select: (repository) => call<SelectionOutcome>({ command: 'select', repository }),
+    initialize: (repository) => call<void>({ command: 'initialize', repository }),
     clear: () => call<void>({ command: 'clear' }),
     terminate: () => { rejectPending(new Error('CMS Worker terminated')); worker.terminate() },
   }

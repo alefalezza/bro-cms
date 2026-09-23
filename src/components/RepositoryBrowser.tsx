@@ -19,7 +19,7 @@ export function RepositoryBrowser({ api, token }: RepositoryBrowserProps) {
           api={api}
           token={token}
           onSiteSelected={(repository) => navigate(`/sites/${repository.owner}/${repository.name}`)}
-          onSetupSelected={(repository) => navigate(`/setup/${repository.owner}/${repository.name}`)}
+          onSetupSelected={(repository) => navigate(`/setup/${repository.owner}/${repository.name}`, { state: { repository } })}
         />
       </main>
     </div>

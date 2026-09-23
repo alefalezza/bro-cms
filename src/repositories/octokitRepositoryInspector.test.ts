@@ -47,6 +47,28 @@ describe('Octokit repository inspector', () => {
     expect(classifyRepository(inspection)).toBeNull()
   })
 
+  it('creates the minimal config on the repository default branch', async () => {
+    const getContent = vi.fn()
+      .mockResolvedValueOnce({ data: [] })
+      .mockRejectedValueOnce({ status: 404 })
+    const createOrUpdateFileContents = vi.fn(async () => ({ data: {} }))
+    const octokit = client(getContent)
+    octokit.repos.createOrUpdateFileContents = createOrUpdateFileContents as unknown as typeof octokit.repos.createOrUpdateFileContents
+    const inspector = new OctokitRepositoryInspector(octokit)
+    const [repository] = await inspector.list()
+
+    await inspector.initialize(repository)
+
+    expect(createOrUpdateFileContents).toHaveBeenCalledWith(expect.objectContaining({
+      path: 'bro/config.json', branch: 'trunk', message: 'Initialize Bro CMS',
+    }))
+    const payload = (createOrUpdateFileContents.mock.calls as unknown as Array<[{ content: string }]>)[0][0]
+    const decoded = decodeURIComponent(escape(atob(payload.content)))
+    expect(JSON.parse(decoded)).toEqual({
+      version: '1.0.0', websiteName: 'site', framework: 'astro', productionBranch: 'trunk',
+    })
+  })
+
   it('propagates GitHub failures other than not found', async () => {
     const failing = vi.fn().mockRejectedValue({ status: 500 })
     await expect(new OctokitRepositoryInspector(client(failing)).inspect({
