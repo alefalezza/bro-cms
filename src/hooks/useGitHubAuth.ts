@@ -2,13 +2,14 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   getStoredToken,
   migrateLegacyToken,
-  removeStoredToken,
+  clearBroBrowserDataBestEffort,
   storeToken,
   validateGitHubToken,
+  type BrowserCleanupSurface,
   type GitHubUser,
 } from '../auth/githubAuth'
 
-export function useGitHubAuth() {
+export function useGitHubAuth(cleanupSurfaces?: BrowserCleanupSurface) {
   const [token, setToken] = useState<string | null>(null)
   const [user, setUser] = useState<GitHubUser | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -31,8 +32,8 @@ export function useGitHubAuth() {
   const logout = useCallback(() => {
     setToken(null)
     setUser(null)
-    removeStoredToken(localStorage)
-  }, [])
+    void clearBroBrowserDataBestEffort(localStorage, sessionStorage, cleanupSurfaces)
+  }, [cleanupSurfaces])
 
   useEffect(() => {
     migrateLegacyToken(localStorage)

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  clearBroBrowserData,
+  clearBroBrowserDataBestEffort,
   getStoredToken,
   githubTokenCreationUrl,
   githubTokenStorageKey,
@@ -7,6 +9,7 @@ import {
   removeStoredToken,
   storeToken,
   validateGitHubToken,
+  type GitHubAuthClient,
   type GitHubUser,
   type TokenStorage,
 } from './githubAuth'
@@ -18,6 +21,8 @@ function createStorage(initial: Record<string, string> = {}): TokenStorage & { v
     getItem: (key) => values[key] ?? null,
     setItem: (key, value) => { values[key] = value },
     removeItem: (key) => { delete values[key] },
+    get length() { return Object.keys(values).length },
+    key: (index) => Object.keys(values)[index] ?? null,
   }
 }
 
@@ -44,23 +49,64 @@ describe('GitHub authentication', () => {
     expect(githubTokenStorageKey).toBe('bro_github_token')
   })
 
+  it('clears Bro browser records without removing unrelated records', () => {
+    const storage = createStorage({ bro_pending: 'draft', unrelated: 'keep', github_token: 'legacy' })
+
+    clearBroBrowserData(storage)
+
+    expect(storage.values).toEqual({ unrelated: 'keep' })
+  })
+
+  it('cleans Bro-owned browser surfaces without clearing unrelated data', async () => {
+    const local = createStorage({ bro_token: 'token', keep: 'local' })
+    const session = createStorage({ bro_overlay: 'draft', keep: 'session' })
+    const deletedDatabases: string[] = []
+    const deletedCaches: string[] = []
+    const worker = { clear: vi.fn(async () => undefined) }
+
+    await clearBroBrowserDataBestEffort(local, session, {
+      databases: {
+        enumerate: async () => ['bro_workspace', 'other-db'],
+        deleteDatabase: async (name) => { deletedDatabases.push(name) },
+      },
+      caches: {
+        keys: async () => ['bro_cache', 'other-cache'],
+        delete: async (name) => { deletedCaches.push(name); return true },
+      },
+      worker,
+    })
+
+    expect(local.values).toEqual({ keep: 'local' })
+    expect(session.values).toEqual({ keep: 'session' })
+    expect(deletedDatabases).toEqual(['bro_workspace'])
+    expect(deletedCaches).toEqual(['bro_cache'])
+    expect(worker.clear).toHaveBeenCalledOnce()
+  })
+
+  it('continues logout cleanup when one browser surface fails', async () => {
+    const local = createStorage({ bro_token: 'token' })
+    const session = createStorage({ bro_overlay: 'draft' })
+    const worker = { clear: vi.fn(async () => undefined) }
+
+    await expect(clearBroBrowserDataBestEffort(local, session, {
+      databases: { enumerate: async () => { throw new Error('unsupported') }, deleteDatabase: async () => undefined },
+      caches: { keys: async () => ['bro-cache'], delete: async () => true },
+      worker,
+    })).resolves.toBeUndefined()
+    expect(worker.clear).toHaveBeenCalledOnce()
+  })
+
   it('returns typed user data for a valid token', async () => {
     const user: GitHubUser = { login: 'owner', avatar_url: 'avatar', name: null, bio: null }
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      new Response(JSON.stringify(user), { status: 200 }),
-    )
+    const client: GitHubAuthClient = { users: { getAuthenticated: vi.fn(async () => ({ data: user })) } }
 
-    await expect(validateGitHubToken('token')).resolves.toEqual(user)
-    expect(fetchMock).toHaveBeenCalledWith('https://api.github.com/user', {
-      headers: { Authorization: 'Bearer token' },
-    })
-    fetchMock.mockRestore()
+    await expect(validateGitHubToken('token', client)).resolves.toEqual(user)
+    expect(client.users.getAuthenticated).toHaveBeenCalledOnce()
   })
 
   it('rejects invalid tokens without accepting the credential', async () => {
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 401 }))
+    const client: GitHubAuthClient = { users: { getAuthenticated: vi.fn(async () => { throw new Error('Unauthorized') }) } }
 
-    await expect(validateGitHubToken('invalid')).rejects.toThrow('Invalid GitHub token')
-    fetchMock.mockRestore()
+    await expect(validateGitHubToken('invalid', client)).rejects.toThrow('Invalid GitHub token')
   })
 })

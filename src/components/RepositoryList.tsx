@@ -1,17 +1,17 @@
-import { Octokit } from '@octokit/rest'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  filterEligibleRepositories,
-  type EligibleRepository,
-  type GitHubRepository,
-} from '../repositories/allowedRepositories'
+import type { EligibleRepository } from '../repositories/repositorySelection'
+import type { CmsClient } from '../worker/cmsClient'
+import { EmptyRepositoryState } from './EmptyRepositoryState'
 import styles from './RepositoryList.module.css'
 
 interface RepositoryListProps {
-  octokit: Octokit
+  api: CmsClient
+  token: string
+  onSiteSelected(repository: EligibleRepository): void
+  onSetupSelected(repository: EligibleRepository): void
 }
 
-export function RepositoryList({ octokit }: RepositoryListProps) {
+export function RepositoryList({ api, token, onSiteSelected, onSetupSelected }: RepositoryListProps) {
   const [repositories, setRepositories] = useState<EligibleRepository[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -19,60 +19,44 @@ export function RepositoryList({ octokit }: RepositoryListProps) {
     setIsLoading(true)
     setError(null)
     try {
-      const { data } = await octokit.repos.listForAuthenticatedUser({
-        sort: 'updated',
-        per_page: 50,
-      })
-
-      const repositories = data as GitHubRepository[]
-      setRepositories(await filterEligibleRepositories(repositories, {
-        async readConfig(owner, repository) {
-          const { data } = await octokit.repos.getContent({
-            owner,
-            repo: repository,
-            path: 'bro/config.json',
-          })
-
-          if (Array.isArray(data) || data.type !== 'file') {
-            throw new Error('Bro configuration is not a file')
-          }
-
-          return atob(data.content)
-        },
-      }))
+      await api.setToken(token)
+      setRepositories(await api.listRepositories())
     } catch (err) {
       setError('Failed to load repositories')
       console.error(err)
     } finally {
       setIsLoading(false)
     }
-  }, [octokit])
+  }, [api, token])
 
   useEffect(() => {
     loadRepositories()
-  }, [loadRepositories, octokit])
+  }, [loadRepositories])
 
-  if (isLoading) {
-    return <div className="loading">Loading repositories...</div>
+  const select = async (repository: EligibleRepository) => {
+    const outcome = await api.select(repository)
+    if (outcome.kind === 'site') onSiteSelected(outcome.repository)
+    if (outcome.kind === 'setup') onSetupSelected(outcome.repository)
   }
 
-  if (error) {
-    return <div className="error-message">{error}</div>
-  }
+  if (isLoading) return <div className="loading">Loading repositories...</div>
+  if (error) return (
+    <div className="error-message">
+      <p>{error}</p>
+      <button type="button" onClick={loadRepositories}>Retry</button>
+    </div>
+  )
+  if (repositories.length === 0) return <EmptyRepositoryState />
 
   return (
     <div className={styles.repositoryList}>
       {repositories.map((repo) => (
-        <div key={repo.id} className={styles.repoItem}>
-            <div className={styles.repoName}>{repo.name}</div>
-            {repo.description && (
-              <div className={styles.repoDescription}>{repo.description}</div>
-            )}
+        <button key={repo.id} className={styles.repoItem} onClick={() => select(repo)}>
+          <div className={styles.repoName}>{repo.name}</div>
+          {repo.description && <div className={styles.repoDescription}>{repo.description}</div>}
           {repo.private && <span className={styles.badge}>Private</span>}
-          {repo.status === 'ready-to-initialize' && (
-            <span className={styles.badge}>Ready to initialize</span>
-          )}
-        </div>
+          {repo.status === 'ready-to-initialize' && <span className={styles.badge}>Ready to initialize</span>}
+        </button>
       ))}
     </div>
   )
