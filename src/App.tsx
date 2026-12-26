@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, Route, Routes, useMatch } from 'react-router-dom'
+import { HashRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import './App.css'
 import logo from './assets/logo-h.svg?raw'
 import { ErrorMessage } from './components/ErrorMessage'
@@ -31,7 +31,7 @@ function Session({ api, token, headerSlot }: { api: CmsClient; token: string; he
   )
 }
 
-function App() {
+function Shell() {
   const { token, user, login, logout, expireSession, isLoading, sessionExpired } = useGitHubAuth()
   /** Where the site page shows which Site is open. */
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
@@ -82,4 +82,7 @@ function App() {
   )
 }
 
-export default App
+/** Screens are addressed after `#`, because GitHub Pages cannot serve the application at other paths. */
+export default function App() {
+  return <HashRouter><Shell /></HashRouter>
+}

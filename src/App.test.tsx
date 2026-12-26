@@ -3,7 +3,6 @@
 import { StrictMode } from 'react'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BrowserRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as GitHubAuth from './auth/githubAuth'
 import { githubTokenStorageKey } from './auth/githubAuth'
@@ -57,8 +56,8 @@ const empty: Site = { ...repository, status: 'ready-to-initialize' }
 const banner = () => within(screen.getByRole('banner'))
 
 function open(path = '/') {
-  window.history.replaceState({}, '', path)
-  render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+  window.history.replaceState({}, '', `/bro-cms/#${path}`)
+  render(<StrictMode><App /></StrictMode>)
 }
 
 beforeEach(() => {
@@ -202,6 +201,8 @@ describe('site page', () => {
     open()
     await userEvent.click(await screen.findByRole('link', { name: /Il mio sito/ }))
     expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()
+    // A static host must receive the same path on every screen.
+    expect(window.location.pathname).toBe('/bro-cms/')
 
     await userEvent.click(banner().getByRole('link', { name: 'Dashboard' }))
     expect(await screen.findByRole('heading', { name: 'I tuoi siti' })).toBeTruthy()
