@@ -1,0 +1,6 @@
+---
+import { renderMarkdown } from '../../../bro/astro/markdown'
+
+const { body } = Astro.props
+---
+<section class="bro-text" set:html={renderMarkdown(body)} />

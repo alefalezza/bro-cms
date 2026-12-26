@@ -1,68 +1,54 @@
 import { useState, type FormEvent } from 'react'
 import { githubTokenCreationUrl } from '../auth/githubAuth'
+import { CmsError } from '../cmsError'
+import { ErrorMessage } from './ErrorMessage'
 
 interface LoginFormProps {
   onLogin: (token: string) => Promise<void>
   isLoading: boolean
+  sessionExpired?: boolean
 }
 
-export function LoginForm({ onLogin, isLoading }: LoginFormProps) {
+export function LoginForm({ onLogin, isLoading, sessionExpired = false }: LoginFormProps) {
   const [token, setToken] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(sessionExpired ? new CmsError('unauthorized') : null)
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault()
     setError(null)
-    
-    if (!token.trim()) {
-      setError('Please enter a GitHub token')
-      return
-    }
-
     try {
-      await onLogin(token)
-    } catch {
-      setError('Invalid token. Please check your Personal Access Token.')
+      await onLogin(token.trim())
+    } catch (cause) {
+      setError(cause)
     }
   }
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h2>Login to GitHub</h2>
-        <p className="login-instructions">
-           Create a fine-grained GitHub Personal Access Token for Bro-managed repositories, then paste it below.
-        </p>
+    <main className="app-main login">
+      <section className="card">
+        <h2>Connetti GitHub</h2>
+        <p>Bro lavora direttamente sui tuoi repository. Serve un token personale, da creare una sola volta.</p>
+        <ol className="login-steps">
+          <li>
+            <a href={githubTokenCreationUrl} target="_blank" rel="noopener noreferrer">Crea il token su GitHub</a>:
+            {' '}nome e permessi sono già compilati.
+          </li>
+          <li>In <strong>Repository access</strong> scegli <strong>Only select repositories</strong> e seleziona i siti da gestire.</li>
+          <li>Premi <strong>Generate token</strong>, copialo e incollalo qui.</li>
+        </ol>
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-             <label htmlFor="token">Fine-grained Personal Access Token</label>
-            <input
-              type="password"
-              id="token"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-               placeholder="github_pat_xxxxxxxxxxxxxxxxxxxx"
-              disabled={isLoading}
-              className="input"
-            />
-            <small className="help-text">
-              Create a token at{' '}
-              <a
-                 href={githubTokenCreationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                 prefilled GitHub token form
-              </a>
-               {' '}Choose resource owner and only repositories Bro manages before generating it. Keep write access for Contents.
-            </small>
-          </div>
-          {error && <div className="error-message">{error}</div>}
-          <button type="submit" disabled={isLoading} className="btn-primary">
-            {isLoading ? 'Logging in...' : 'Login'}
+          <label htmlFor="token">Token GitHub</label>
+          <input
+            type="password" id="token" className="input" autoComplete="off" placeholder="github_pat_..."
+            value={token} onChange={(event) => setToken(event.target.value)} disabled={isLoading}
+          />
+          {error !== null && <ErrorMessage error={error} />}
+          <button type="submit" disabled={isLoading || !token.trim()} className="btn-primary">
+            {isLoading ? 'Connessione...' : 'Connetti'}
           </button>
         </form>
-      </div>
-    </div>
+        <p className="secondary">Il token resta in questo browser finché non esci.</p>
+      </section>
+    </main>
   )
 }

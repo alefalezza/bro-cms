@@ -1,0 +1,29 @@
+---
+import BroArea from '../../bro/astro/BroArea.astro'
+import BroMenu from '../../bro/astro/BroMenu.astro'
+import { siteUrl, websiteName, type BroPage } from '../../bro/astro/content'
+
+const { page } = Astro.props as { page: BroPage }
+---
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{page.slug === 'index' ? websiteName : `${page.title} | ${websiteName}`}</title>
+  </head>
+  <body>
+    <header>
+      <a class="site-name" href={siteUrl('/')}>{websiteName}</a>
+      <nav aria-label="Principale"><BroMenu name="main" /></nav>
+    </header>
+    <main><BroArea page={page} /></main>
+  </body>
+</html>
+
+<style is:global>
+  body { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem 3rem; font: 1rem/1.6 system-ui, sans-serif; color: #1f2328; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #d0d7de; }
+  nav > ul { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .site-name { font-weight: 700; color: inherit; text-decoration: none; }
+</style>

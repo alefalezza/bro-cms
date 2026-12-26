@@ -3,6 +3,8 @@ export interface BroConfig {
   websiteName: string
   framework: 'astro'
   productionBranch: string
+  /** First URL segment of every Bro Page. */
+  pagesPrefix?: string
   [key: string]: unknown
 }
 
@@ -16,7 +18,9 @@ export function parseBroConfig(content: string): BroConfig | null {
       || typeof config.websiteName !== 'string' || !config.websiteName.trim()
       || config.framework !== 'astro'
       || ('productionBranch' in config
-        && (typeof config.productionBranch !== 'string' || !config.productionBranch.trim()))) {
+        && (typeof config.productionBranch !== 'string' || !config.productionBranch.trim()))
+      || ('pagesPrefix' in config
+        && (typeof config.pagesPrefix !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(config.pagesPrefix)))) {
       return null
     }
 

@@ -1,0 +1,63 @@
+# Spec Delta
+
+## Purpose
+
+Let content managers see a Page with its unpublished changes before visitors do.
+
+## ADDED Requirements
+
+### Requirement: Preview of unpublished changes
+The system SHALL show, beside the Page editor, the Page rendered with the Site's own layout, components, styles, and menus, including every unpublished change. It SHALL update the preview after changes are saved in the browser and SHALL NOT write to GitHub.
+
+#### Scenario: Text changed
+- **WHEN** the User edits a field while the preview is open
+- **THEN** the preview shows the new value without publishing and keeps its scroll position
+
+#### Scenario: Image not published yet
+- **WHEN** a Page uses an uploaded image that has not been published
+- **THEN** the preview shows the image
+
+#### Scenario: Site address clicked
+- **WHEN** the User follows a link in the preview to another Bro Page
+- **THEN** the preview shows that Page, or explains that the address is not a Bro Page
+
+#### Scenario: Link within the shown Page
+- **WHEN** the User follows a link to a section of the shown Page
+- **THEN** the preview scrolls to that section
+
+#### Scenario: Keyboard on a narrow screen
+- **WHEN** the preview covers the editor
+- **THEN** the keyboard reaches only the preview, and closing it returns the focus to the button that opens it
+
+#### Scenario: Device chosen
+- **WHEN** the User chooses the computer or telephone preview
+- **THEN** the Page is laid out at the width of that device and reduced to fit the available space
+
+### Requirement: Preview of unfinished content
+The system SHALL render Pages with missing or invalid values, leaving out only what cannot be shown.
+
+#### Scenario: Required value missing
+- **WHEN** a section lacks a required value
+- **THEN** the preview shows the rest of the section and Page
+
+### Requirement: Preview limits
+The system SHALL render the rest of a Page when one of its modules, styles, or scripts cannot be processed in the browser, and SHALL name what is missing. When nothing can be rendered, it SHALL explain why and allow retry.
+
+#### Scenario: Framework component
+- **WHEN** a Page uses a component that needs the Site's build
+- **THEN** the preview shows a placeholder in its position and lists the component
+
+#### Scenario: Error in a component
+- **WHEN** a component contains an error
+- **THEN** the system shows the reason and the editor remains usable
+
+### Requirement: Preview isolation
+Code of the Site SHALL NOT have access to the GitHub token, to drafts in browser storage, or to the CMS page. The system SHALL stop code that does not finish.
+
+#### Scenario: Script reads browser storage
+- **WHEN** a script of the Site tries to read the token during a preview
+- **THEN** the browser denies access
+
+#### Scenario: Endless code
+- **WHEN** a component never finishes
+- **THEN** the system stops it, reports the failure, and can start another preview

@@ -1,0 +1,16 @@
+---
+import { siteUrl } from '../../../bro/astro/content'
+import { renderMarkdown } from '../../../bro/astro/markdown'
+
+const { body, image, imageAlt = '', imagePosition } = Astro.props
+---
+<section class:list={['bro-text-image', { 'image-left': imagePosition === 'left' }]}>
+  <div set:html={renderMarkdown(body)} />
+  <img src={siteUrl(image)} alt={imageAlt} />
+</section>
+
+<style>
+  .bro-text-image { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 2rem; align-items: center; }
+  .image-left img { order: -1; }
+  img { max-width: 100%; height: auto; }
+</style>

@@ -1,0 +1,22 @@
+---
+import { siteUrl } from '../../../bro/astro/content'
+
+interface Card { title: string; text?: string; link?: string }
+const { title, items = [] } = Astro.props as { title?: string; items?: Card[] }
+---
+<section class="bro-cards">
+  {title && <h2>{title}</h2>}
+  <ul>
+    {items.map((item) => (
+      <li>
+        <h3>{item.link ? <a href={siteUrl(item.link)}>{item.title}</a> : item.title}</h3>
+        {item.text && <p>{item.text}</p>}
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  li { padding: 1rem 1.25rem; border: 1px solid #d0d7de; border-radius: 8px; }
+</style>

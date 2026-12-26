@@ -1,0 +1,22 @@
+---
+/**
+ * Renders the sections of one page area, or of all areas when none is named. Managed by Bro.
+ * A section of type `hero` is rendered by `src/components/bro/hero.astro`.
+ */
+import { getBroPage, type BroPage } from './content'
+
+interface Props { page: string | BroPage; area?: string }
+
+const components = import.meta.glob('/src/components/bro/*.astro', { eager: true, import: 'default' }) as Record<string, any>
+const { page: reference, area } = Astro.props
+const page = typeof reference === 'string' ? getBroPage(reference) : reference
+if (!page) throw new Error(`Bro page not found: ${reference}`)
+
+const sections = (area ? page.areas[area] ?? [] : Object.values(page.areas).flat()).map((section) => {
+  const file = `/src/components/bro/${section.type}.astro`
+  const Component = components[file]
+  if (!Component) throw new Error(`Bro page ${page.slug}: section ${section.type} needs the component ${file}`)
+  return { Component, section }
+})
+---
+{sections.map(({ Component, section }) => <Component {...section} />)}

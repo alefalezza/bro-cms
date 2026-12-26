@@ -1,0 +1,15 @@
+---
+import { siteUrl } from '../../../bro/astro/content'
+
+const { title, text, buttonLabel, link } = Astro.props
+---
+<section class="bro-call-to-action">
+  <h2>{title}</h2>
+  {text && <p>{text}</p>}
+  <a href={siteUrl(link)}>{buttonLabel}</a>
+</section>
+
+<style>
+  .bro-call-to-action { padding: 2rem 0; }
+  a { display: inline-block; padding: .6rem 1.2rem; border: 2px solid currentColor; border-radius: 6px; font-weight: 600; text-decoration: none; }
+</style>

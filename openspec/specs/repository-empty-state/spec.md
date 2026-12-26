@@ -6,13 +6,17 @@ Guide authenticated users to create a GitHub repository when Bro CMS finds no el
 
 ## Requirements
 
-### Requirement: Empty eligible-repository state
-The system SHALL show an empty repository state when eligible-repository loading completes with zero results. The state SHALL state that no repositories are available, briefly explain that the User can create a repository on GitHub, and link to GitHub's new-repository page at `https://github.com/new`.
+### Requirement: No accessible repository state
+The system SHALL show the empty state only when listing succeeds and the token reaches no repository. It SHALL link to `https://github.com/new` and to the prefilled token form, because the token may not include an existing repository.
 
-#### Scenario: No eligible repositories
-- **WHEN** eligible-repository loading completes with zero results
-- **THEN** the system shows the empty repository state instead of a loading indicator
+#### Scenario: No accessible repositories
+- **WHEN** listing succeeds with zero repositories
+- **THEN** the system shows the empty state
 
-#### Scenario: User creates a repository
-- **WHEN** the User activates the create-repository link in the empty repository state
-- **THEN** the system opens `https://github.com/new`
+#### Scenario: Only incompatible repositories
+- **WHEN** all accessible repositories are incompatible
+- **THEN** the system lists them with their reasons instead of the empty state
+
+#### Scenario: Listing failure
+- **WHEN** listing fails
+- **THEN** the system shows the failure instead of the empty state

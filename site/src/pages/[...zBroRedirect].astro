@@ -1,0 +1,15 @@
+---
+/**
+ * Static pages that lead old addresses to new ones. Astro compares equal routes by name:
+ * this one sorts last, so that every other page takes precedence. Do not rename it.
+ */
+import { getBroRedirects } from '../../bro/astro/redirects'
+
+export const prerender = true
+
+export function getStaticPaths() {
+  return getBroRedirects().map(({ from, to }) => ({ params: { zBroRedirect: from }, props: { to } }))
+}
+
+return Astro.redirect(Astro.props.to, 301)
+---

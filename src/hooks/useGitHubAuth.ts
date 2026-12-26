@@ -1,29 +1,30 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
+  clearBroBrowserDataBestEffort,
   getStoredToken,
   migrateLegacyToken,
-  clearBroBrowserDataBestEffort,
+  removeStoredToken,
   storeToken,
   validateGitHubToken,
   type BrowserCleanupSurface,
   type GitHubUser,
 } from '../auth/githubAuth'
+import { CmsError } from '../cmsError'
 
 export function useGitHubAuth(cleanupSurfaces?: BrowserCleanupSurface) {
-  const [token, setToken] = useState<string | null>(null)
+  const [token, setToken] = useState<string | null>(() => getStoredToken(localStorage))
   const [user, setUser] = useState<GitHubUser | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   const login = useCallback(async (personalAccessToken: string) => {
     setIsLoading(true)
     try {
       const userData = await validateGitHubToken(personalAccessToken)
-      setToken(personalAccessToken)
-      setUser(userData)
       storeToken(localStorage, personalAccessToken)
-    } catch (error) {
-      console.error('Login failed:', error)
-      throw error
+      setSessionExpired(false)
+      setUser(userData)
+      setToken(personalAccessToken)
     } finally {
       setIsLoading(false)
     }
@@ -35,14 +36,29 @@ export function useGitHubAuth(cleanupSurfaces?: BrowserCleanupSurface) {
     void clearBroBrowserDataBestEffort(localStorage, sessionStorage, cleanupSurfaces)
   }, [cleanupSurfaces])
 
-  useEffect(() => {
-    migrateLegacyToken(localStorage)
-    const savedToken = getStoredToken(localStorage)
-    if (savedToken) {
-      setToken(savedToken)
-      validateGitHubToken(savedToken).then(setUser).catch(logout)
-    }
-  }, [logout])
+  const expireSession = useCallback(() => {
+    // Unlike logout, keep the drafts: the User did not choose to leave.
+    setSessionExpired(true)
+    setToken(null)
+    setUser(null)
+    removeStoredToken(localStorage)
+  }, [])
 
-  return { token, user, login, logout, isLoading }
+  useEffect(() => { migrateLegacyToken(localStorage) }, [])
+
+  useEffect(() => {
+    if (!token || user) return
+    let current = true
+    validateGitHubToken(token).then(
+      (userData) => { if (current) setUser(userData) },
+      (error) => {
+        // Only a rejected credential ends the session: GitHub never shows a token again,
+        // so a temporary failure must not discard it.
+        if (current && error instanceof CmsError && error.code === 'unauthorized') expireSession()
+      },
+    )
+    return () => { current = false }
+  }, [token, user, expireSession])
+
+  return { token, user, login, logout, expireSession, isLoading, sessionExpired }
 }

@@ -1,0 +1,18 @@
+---
+/** Renders a Bro menu as nested lists. Managed by Bro. */
+import { getBroMenu, type BroMenuItem } from './content'
+
+interface Props { name?: string; items?: BroMenuItem[] }
+
+const { name = 'main', items = getBroMenu(name) } = Astro.props
+---
+{items.length > 0 && (
+  <ul>
+    {items.map((item) => (
+      <li>
+        <a href={item.href}>{item.label}</a>
+        <Astro.self items={item.children} />
+      </li>
+    ))}
+  </ul>
+)}

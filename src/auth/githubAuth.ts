@@ -1,4 +1,5 @@
 import { Octokit } from '@octokit/rest'
+import { toCmsError } from '../cmsError'
 
 export interface GitHubUser {
   login: string
@@ -27,10 +28,15 @@ const legacyTokenStorageKey = 'github_token'
 export const githubTokenCreationUrl = (() => {
   const url = new URL('https://github.com/settings/personal-access-tokens/new')
   url.searchParams.set('name', 'Bro CMS')
-  url.searchParams.set('description', 'Read access for Bro-managed websites')
+  url.searchParams.set('description', 'Edits and publishes websites managed with Bro CMS')
   url.searchParams.set('expires_in', 'none')
   url.searchParams.set('metadata', 'read')
   url.searchParams.set('contents', 'write')
+  // Workflows lets Bro commit files under .github/workflows; Actions lets it run and monitor them.
+  url.searchParams.set('workflows', 'write')
+  url.searchParams.set('actions', 'write')
+  // Secrets keep the credentials of an FTP server.
+  url.searchParams.set('secrets', 'write')
   return url.toString()
 })()
 
@@ -105,7 +111,7 @@ export async function validateGitHubToken(
 ): Promise<GitHubUser> {
   try {
     return (await client.users.getAuthenticated()).data
-  } catch {
-    throw new Error('Invalid GitHub token')
+  } catch (error) {
+    throw toCmsError(error)
   }
 }

@@ -6,67 +6,70 @@ Provide browser-only GitHub access through a user-supplied fine-grained personal
 
 ## Requirements
 
-### Requirement: Fine-grained token creation onboarding
-The system SHALL identify the credential as a GitHub fine-grained personal access token and SHALL link to GitHub's fine-grained token creation form with Bro CMS token name, description, non-expiring lifetime, and repository Contents write permission prefilled. The system SHALL instruct users to choose the resource owner and only repositories they intend Bro CMS to manage before generating the token.
+### Requirement: Guided token creation
+The system SHALL guide the User through creating a GitHub fine-grained personal access token and SHALL link to GitHub's form with name, description, non-expiring lifetime, and these repository permissions prefilled: Metadata read, Contents write, Workflows write, Actions write, Secrets write. The system SHALL instruct the User to select only the repositories Bro will manage. A token without the Secrets permission SHALL remain usable for everything except saving FTP credentials.
 
-#### Scenario: User opens sign-in form
-- **WHEN** an unauthenticated user views the sign-in form
-- **THEN** the form identifies the required credential as a fine-grained personal access token and links to GitHub's prefilled token creation form
+#### Scenario: User opens the token form
+- **WHEN** the User follows the token creation link
+- **THEN** GitHub shows the form with the Bro CMS name, description, lifetime, and permissions prefilled
 
-#### Scenario: User configures token in GitHub
-- **WHEN** a user follows the token creation link
-- **THEN** GitHub displays prefilled Bro CMS name, description, non-expiring lifetime, and Contents write permission while the user selects resource owner and allowed repositories
+#### Scenario: Token created earlier
+- **WHEN** the User is connected with a token without the Secrets permission
+- **THEN** Pages, menus, redirects, and publishing work as before
 
-### Requirement: Token validation and eligible repository listing
-The system SHALL validate a submitted fine-grained personal access token with GitHub before treating the user as authenticated. It SHALL list accessible repositories from the authenticated repository listing and classify each repository from its GitHub default branch as either a configured Site with valid `/bro/config.json` or an initializable repository with an empty default branch or exactly one root-level `README.md` file, matched case-insensitively. Repository listing pagination is not required for this proof of concept; if the user needs repositories from another listing page, the user can navigate to that page and request it separately. A failure while loading one listing page SHALL not block the rest of the application. It SHALL not list unsupported repositories, including repositories with a present `/bro/config.json` that fails the existing Bro configuration validation or other non-empty unconfigured content.
+### Requirement: Token validation
+The system SHALL validate a submitted token with GitHub, ignoring surrounding spaces, before treating the User as authenticated. After authentication it SHALL list repositories as defined by `repository-selection`. It SHALL distinguish a rejected token from an unavailable GitHub, an exhausted request quota, and a missing permission.
 
-#### Scenario: Valid fine-grained token
-- **WHEN** a user submits a valid fine-grained personal access token
-- **THEN** the system authenticates the associated GitHub user and displays eligible configured or initializable repositories accessible through that token
+#### Scenario: Valid token
+- **WHEN** the User submits a valid token
+- **THEN** the system authenticates the User and shows the accessible repositories
 
-#### Scenario: Empty repository
-- **WHEN** an accessible repository has an empty default branch
-- **THEN** the system lists it as ready for Bro initialization
+#### Scenario: Rejected token
+- **WHEN** GitHub rejects the submitted token
+- **THEN** the User remains unauthenticated and is told that the token is invalid, expired, or revoked
 
-#### Scenario: README-only repository
-- **WHEN** an accessible repository's default branch contains exactly one root-level file named `README.md` with any letter casing
-- **THEN** the system lists it as ready for Bro initialization
+#### Scenario: GitHub unavailable during login
+- **WHEN** GitHub cannot be reached while validating the submitted token
+- **THEN** the system reports the connection problem and does not describe the token as invalid
 
-#### Scenario: Unconfigured non-empty repository
-- **WHEN** an accessible repository has non-empty default-branch content other than exactly one root-level README file and does not contain valid `/bro/config.json`
-- **THEN** the system does not list the repository
+#### Scenario: Listing fails
+- **WHEN** GitHub does not return the repository list
+- **THEN** the system explains the failure, offers a retry, and does not show an empty list
 
-#### Scenario: Unsupported repository
-- **WHEN** an accessible repository has a present `/bro/config.json` that fails the existing Bro configuration validation
-- **THEN** the system does not list the repository
-
-#### Scenario: First listing page fails
-- **WHEN** the API request for the initially loaded repository-listing page fails
-- **THEN** the system displays an error message with a retry button, keeps the rest of the application usable, and does not treat the failed page as an empty repository list
-
-#### Scenario: Another listing page fails
-- **WHEN** the user requests another repository-listing page and its API request fails
-- **THEN** the system displays an error for that page, keeps already loaded pages and the rest of the application usable, and allows the user to navigate to another page or retry
-
-#### Scenario: Invalid or revoked token
-- **WHEN** a user submits an invalid, expired, revoked, or unsupported token
-- **THEN** the system remains unauthenticated and displays an authentication error without listing repositories
-
-#### Scenario: Token lacks repository access
-- **WHEN** a valid token has no access to any repositories
-- **THEN** the system authenticates the user and displays an empty repository list
-
-### Requirement: Persistent browser credential
-The system SHALL persist an authenticated token in browser storage until the user explicitly signs out of Bro CMS. On logout, it SHALL invalidate the token/session and send the existing Worker logout/invalidation command, then make a best-effort attempt to remove Bro-owned data from localStorage, sessionStorage, IndexedDB, Cache Storage, and Worker-owned authenticated state, while preserving all unrelated browser data. In localStorage and sessionStorage, Bro-owned data SHALL be identified by the `bro_` key prefix. In IndexedDB, Bro-owned databases SHALL be identified by the `bro_` database-name prefix. In Cache Storage, Bro-owned caches SHALL be identified by the `bro_` cache-name prefix. Cleanup failures, including Worker cleanup failures, do not block logout or invalidate the rest of the application.
+### Requirement: Credential lifetime
+The system SHALL keep an authenticated token in browser storage until the User signs out or GitHub rejects it with an authentication failure. Any other failure SHALL preserve the token. On logout or rejection, the system SHALL make a best-effort attempt to remove Bro-owned data, identified by the `bro_` prefix, from localStorage, sessionStorage, IndexedDB, and Cache Storage, and to clear the Worker session, while preserving unrelated data. Logout SHALL NOT wait for the Worker.
 
 #### Scenario: Persistent sign-in
-- **WHEN** a user signs in successfully
-- **THEN** the token remains available after browser restart until the user logs out or browser storage is cleared
+- **WHEN** the User returns after closing the browser
+- **THEN** the User is still signed in
 
-#### Scenario: Logout
-- **WHEN** an authenticated user logs out
-- **THEN** the system invalidates the token/session, attempts to remove the credential and Bro-owned browser data, and returns to the sign-in form without blocking the rest of the application
+#### Scenario: Temporary failure on return
+- **WHEN** GitHub is unavailable or rate-limited while the saved token is checked
+- **THEN** the token is preserved
+
+#### Scenario: Saved token rejected
+- **WHEN** GitHub rejects the saved token
+- **THEN** the system removes it and asks for a new one, explaining why
+
+#### Scenario: Logout with a failed Worker
+- **WHEN** the User logs out and the Worker does not respond
+- **THEN** the token is removed and the login form is shown
 
 #### Scenario: Logout preserves unrelated browser data
-- **WHEN** an authenticated user logs out while the browser contains data not owned by Bro CMS
-- **THEN** the system preserves localStorage and sessionStorage keys, IndexedDB databases, and Cache Storage caches whose names do not start with `bro_`
+- **WHEN** the User logs out
+- **THEN** data without the `bro_` prefix is preserved
+
+### Requirement: Drafts at session end
+Content drafts SHALL survive a token rejected by GitHub. Before an explicit logout deletes drafts, the system SHALL warn the User and allow cancellation.
+
+#### Scenario: Token expires during editing
+- **WHEN** GitHub rejects the current token while drafts exist
+- **THEN** the drafts are available after the User connects again
+
+#### Scenario: Drafts cannot be counted
+- **WHEN** the User logs out and the system cannot determine whether drafts exist
+- **THEN** it warns that changes may be lost and still allows logout
+
+#### Scenario: Logout with drafts
+- **WHEN** the User logs out while drafts exist
+- **THEN** the system asks for confirmation before deleting them

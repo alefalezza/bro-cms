@@ -1,58 +1,83 @@
-import { useMemo } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, Route, Routes, useMatch } from 'react-router-dom'
 import './App.css'
+import logo from './assets/logo-h.svg?raw'
+import { ErrorMessage } from './components/ErrorMessage'
 import { LoginForm } from './components/LoginForm'
-import { RepositoryBrowser } from './components/RepositoryBrowser'
-import { SiteSetup } from './components/SiteSetup'
-import type { EligibleRepository } from './repositories/repositorySelection'
+import { SiteList } from './components/SiteList'
+import { SitePage } from './components/SitePage'
 import { useGitHubAuth } from './hooks/useGitHubAuth'
-import { createCmsClient } from './worker/cmsClient'
+import { createCmsClient, type CmsClient } from './worker/cmsClient'
 
-function SiteIndex() {
-  return <main className="app-main"><h2>Index</h2></main>
-}
+/** Gives the Worker its session before any route can use it, whichever URL was opened. */
+function Session({ api, token, headerSlot }: { api: CmsClient; token: string; headerSlot: HTMLElement | null }) {
+  const [readyToken, setReadyToken] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
 
-function SiteSetupRoute({ api }: { api: ReturnType<typeof createCmsClient> }) {
-  const location = useLocation()
-  const repository = location.state?.repository as EligibleRepository | undefined
-  if (!repository) return <main className="app-main"><h2>Setup</h2></main>
-  return <SiteSetup api={api} repository={repository} />
+  const connect = useCallback(() => {
+    setError(null)
+    api.setToken(token).then(() => setReadyToken(token), setError)
+  }, [api, token])
+
+  useEffect(connect, [connect])
+
+  if (error !== null) return <main className="app-main"><ErrorMessage error={error} onRetry={connect} /></main>
+  if (readyToken !== token) return null
+  return (
+    <Routes>
+      <Route path="/sites/:owner/:repository/*" element={<SitePage api={api} headerSlot={headerSlot} />} />
+      <Route path="*" element={<SiteList api={api} />} />
+    </Routes>
+  )
 }
 
 function App() {
-  const { token, user, login, logout, isLoading } = useGitHubAuth()
-  const api = useMemo(createCmsClient, [])
+  const { token, user, login, logout, expireSession, isLoading, sessionExpired } = useGitHubAuth()
+  /** Where the site page shows which Site is open. */
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const isSiteOpen = useMatch('/sites/:owner/:repository/*') !== null
+  const api = useMemo(() => createCmsClient({ onUnauthorized: expireSession }), [expireSession])
+
+  // Runs after the session has ended for any reason, so a failed Worker cannot keep the user signed in.
+  useEffect(() => {
+    if (!token) api.clear().catch((error) => console.error('Worker cleanup failed:', error))
+  }, [api, token])
 
   const handleLogout = async () => {
-    try {
-      await api.clear()
-    } catch (error) {
-      console.error('Worker cleanup failed:', error)
-    } finally {
-      logout()
-    }
+    // A Worker that does not answer must not prevent logout, but the User must know what is at risk.
+    const timeout = new Promise<null>((resolve) => setTimeout(resolve, 1000, null))
+    const drafts = await Promise.race([api.countDrafts().catch(() => null), timeout])
+    const warning = drafts === null ? 'Potresti avere modifiche non pubblicate.' : 'Hai modifiche non pubblicate.'
+    if (drafts !== 0 && !window.confirm(`${warning} Se esci verranno eliminate da questo browser. Vuoi uscire?`)) return
+    logout()
   }
 
   return (
     <div className="app">
       <header className="app-header">
-        <h1>BRO - Github cms</h1>
-        {user && (
+        {token && isSiteOpen && (
+          <Link to="/" className="btn-icon header-icon" aria-label="Dashboard" title="Dashboard">
+            {/* Nine tiles, three by three. */}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z" /></svg>
+          </Link>
+        )}
+        <h1>
+          {/* Inline, because an SVG shown as an image cannot use the Outfit typeface of the page. */}
+          <Link to="/" className="logo" aria-label="Bro CMS" dangerouslySetInnerHTML={{ __html: logo }} />
+        </h1>
+        <div className="site-identity" ref={setHeaderSlot} />
+        {token && (
           <div className="user-info">
-            <img src={user.avatar_url} alt={user.login} className="avatar" />
-            <span>{user.login}</span>
-            <button onClick={handleLogout} className="btn-secondary">Logout</button>
+            {user && <><img src={user.avatar_url} alt="" className="avatar" /><span className="user-login" title={user.login}>{user.login}</span></>}
+            <button type="button" onClick={handleLogout} className="btn-icon header-icon" aria-label="Esci" title="Esci">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
+            </button>
           </div>
         )}
       </header>
-
-      {!token ? <main className="app-main"><LoginForm onLogin={login} isLoading={isLoading} /></main> : (
-        <Routes>
-          <Route path="/sites/:owner/:repository" element={<SiteIndex />} />
-          <Route path="/setup/:owner/:repository" element={<SiteSetupRoute api={api} />} />
-          <Route path="*" element={<main className="app-main"><RepositoryBrowser api={api} token={token} /></main>} />
-        </Routes>
-      )}
+      {token
+        ? <Session api={api} token={token} headerSlot={headerSlot} />
+        : <LoginForm key={String(sessionExpired)} onLogin={login} isLoading={isLoading} sessionExpired={sessionExpired} />}
     </div>
   )
 }

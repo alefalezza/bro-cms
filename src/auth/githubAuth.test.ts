@@ -35,6 +35,9 @@ describe('GitHub authentication', () => {
     expect(url.searchParams.get('expires_in')).toBe('none')
     expect(url.searchParams.get('metadata')).toBe('read')
     expect(url.searchParams.get('contents')).toBe('write')
+    expect(url.searchParams.get('workflows')).toBe('write')
+    expect(url.searchParams.get('actions')).toBe('write')
+    expect(url.searchParams.get('secrets')).toBe('write')
   })
 
   it('persists and removes the authenticated token including legacy storage', () => {
@@ -104,9 +107,12 @@ describe('GitHub authentication', () => {
     expect(client.users.getAuthenticated).toHaveBeenCalledOnce()
   })
 
-  it('rejects invalid tokens without accepting the credential', async () => {
-    const client: GitHubAuthClient = { users: { getAuthenticated: vi.fn(async () => { throw new Error('Unauthorized') }) } }
+  it.each([
+    ['a rejected credential', 401, 'unauthorized'],
+    ['an unreachable GitHub', 500, 'unavailable'],
+  ])('distinguishes %s when validation fails', async (_scenario, status, code) => {
+    const client: GitHubAuthClient = { users: { getAuthenticated: async () => { throw { status } } } }
 
-    await expect(validateGitHubToken('invalid', client)).rejects.toThrow('Invalid GitHub token')
+    await expect(validateGitHubToken('token', client)).rejects.toMatchObject({ code })
   })
 })

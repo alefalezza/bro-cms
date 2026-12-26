@@ -1,0 +1,16 @@
+---
+import { getBroPages, type BroPage } from '../../bro/astro/content'
+import Layout from '../layouts/BroPage.astro'
+
+export const prerender = true
+
+export function getStaticPaths() {
+  return getBroPages().map((page) => ({
+    params: { broPage: page.slug === 'index' ? undefined : page.slug },
+    props: { page },
+  }))
+}
+
+const { page } = Astro.props as { page: BroPage }
+---
+<Layout page={page} />

@@ -2,24 +2,26 @@
 
 ## Purpose
 
-Bro CMS lets managers of small and medium static websites edit Pages and Menus through a simple web application. GitHub remains source control, repository storage, and publication platform.
+Bro CMS lets managers of small and medium static websites edit Pages, Menus, and Redirects through a simple web application. GitHub remains source control, repository storage, and publication platform.
 
 Static websites are rendered through [Astro](https://astro.build/)
-framework using GitHub Actions, then published to GitHub Pages and eventually to other hosting providers.
+framework using GitHub Actions, then published to GitHub Pages or to a hosting plan through FTP.
 
 ## MVP Scope
 
-The MVP has two editorial capabilities:
+The MVP has three editorial capabilities:
 
 - Page management.
 - Menu management.
+- Redirect management.
 
-Repository setup, template discovery, local Assets, draft branches, and Astro publication exist only to make those capabilities work end to end.
+Astro sites remain standard projects that developers edit freely. Bro is opt-in: it can be activated on an existing Astro site and manages only the Pages stored in its own files. Activation, local Assets, and publication exist only to make Page and Menu management work end to end.
+
+Activation and the section-based Page format are specified in `openspec/specs/site-activation` and `openspec/specs/astro-adapter`. Page editing, Menu editing, and publishing are specified in `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`. The header and the sections of a Site are specified in `openspec/specs/site-navigation`.
 
 Next iteration will include:
 
 - Internationalization.
-- Redirects.
 
 ## Architecture
 
@@ -35,20 +37,18 @@ React UI
 
 React owns navigation, interaction state, rendering, feedback, and accessibility. It does not own domain validation, canonical JSON, branch behavior, GitHub calls, cache policy, or Framework Profile behavior.
 
-The Worker owns application coordination, selected-branch state, pending Page/Menu changes, validation, and adapter orchestration. It exposes application-shaped functions with presentation-ready outcomes; it never exposes provider payloads or canonical JSON strings to React.
+The Worker owns application coordination, unpublished Page/Menu/Redirect changes, validation, and adapter orchestration. It exposes application-shaped functions with presentation-ready outcomes; it never exposes provider payloads to React.
 
 Dedicated Workers cannot access Web Storage. A narrow main-thread credential bridge owns PAT storage in `localStorage`. It passes session material to the Worker only in memory. IndexedDB cache records must never contain tokens.
 
 ### GitHub Authority And Cache
 
-GitHub is authoritative for repository access, content, branches, commits, and merges. Browser cache exists to reduce repeated API calls, not to create a local repository.
+GitHub is authoritative for repository access, content, branches, and commits. Browser storage holds only unpublished work, not a local repository.
 
-- Cached snapshots are keyed by authenticated login, repository, branch, and GitHub head SHA.
-- Pending Page/Menu changes are temporary revision-bound overlays in browser persistence, keyed by authenticated login, repository, branch, and source SHA.
-- Before initialization, Save, merge, or Publish, Bro re-reads relevant GitHub branch head. A stale overlay cannot overwrite GitHub state.
-- A stale overlay remains blocked until User explicitly discards it or reviews and reapplies it after refresh.
-- Bro does not create offline commits, background synchronization, or cache-to-GitHub writes.
-- Worker checks current-session repository authorization before exposing cache. Logout clears authenticated Worker state and cached workspace access.
+- Unpublished changes are stored in IndexedDB, keyed by repository, default branch, and file path. They contain no credential.
+- Each change records the GitHub content it started from. If that file has since changed on GitHub, publishing is blocked until User keeps their version or takes the GitHub one. Changes to other files never block.
+- Before publishing, Bro rereads the head of the default branch. It never forces a branch.
+- Unpublished changes survive a rejected token. Logout deletes them after a warning.
 
 ## Terms
 
@@ -58,69 +58,74 @@ Person who authenticates with GitHub and manages repositories permitted by GitHu
 
 ### GitHub Session
 
-Authentication context for direct GitHub API access. First release uses manually supplied Fine-grained Personal Access Token restricted to selected repositories and minimum permissions. Storage persists in `localStorage` until User explicitly signs out of Bro CMS.
+Authentication context for direct GitHub API access. First release uses manually supplied Fine-grained Personal Access Token restricted to selected repositories and minimum permissions. It requests Contents, Workflows, Actions, and Secrets write permissions; Secrets is needed only to save FTP credentials. Storage persists in `localStorage` until User signs out or GitHub rejects the token; temporary failures never remove it.
 
 ### Connected Repository And Site
 
-A Connected Repository is a GitHub repository available to User. A Site is a valid Bro Contract in one Connected Repository. Bro validates a repository every time User selects it.
+A Connected Repository is a GitHub repository available to User. A Site is a valid Bro Contract in one Connected Repository. Bro reads and classifies a repository every time its page opens. An existing Astro project without Bro is adoptable.
 
 ### Production Branch
 
-The branch configured by `productionBranch` in `bro/config.json`; default is `main`. It receives direct Publish commits and is the target for draft-branch Publish merges. UI always displays configured branch name.
-
-### Draft Branch
-
-Any selected non-production Git branch containing a valid Site. The Branches screen represents every repository branch once and labels valid non-production branches as drafts; Bro never assumes it owns or may delete a branch. Save draft creates a new `bro/draft/` branch when invoked from production without a supplied branch name.
+The default branch of the repository. Publish commits to it directly. Draft branches are not supported.
 
 ### Page
 
-Website Page with stable `pageId`. `/bro/pages.json` and `/bro/pages/` are reserved for future Page working files; their file formats and behavior remain undefined. A valid Site can contain zero Pages.
+Website Page made of typed sections, stored in `bro/pages/<slug>.json`. The slug determines its address and can contain directories: `servizi/consulenza` is a subpage of `servizi`. The Page tree is calculated from these addresses, and a parent does not need to be a Page. `index` is the initial Page and has no subpages. A valid Site can contain zero Pages. A developer page at the same address always takes precedence.
+
+### Section And Layout
+
+`bro/sections.json` declares the section types offered to Users, their fields, and the layouts with their areas. Developers own this file and the Astro components that render sections and layouts. Bro generates editing forms from it but never changes it.
 
 ### Language And Translation Group
 
-Future-ready contract metadata for multilingual Sites. A Page may carry configured `language` and stable `translationGroupId`; translated Pages remain autonomous Pages. MVP preserves these values when it rewrites Page records but exposes no localization UI, validation, resolution, rendering, or mutation behavior.
+Not supported yet. Bro preserves Page properties it does not know, so developers can already store language metadata.
 
 ### Menu
 
-User-facing name for canonical Navigation. `/bro/navigation.json` is reserved for future navigation working data; its file format and behavior remain undefined.
+Named tree of items stored in `bro/navigation.json`. Each item links to a Page by slug or to another address. The structure of a menu is independent of the Page tree: a moved Page keeps its place in menus. The installed layout displays the menu named `main`.
 
 ### Redirect
 
-`/bro/redirects.json` is reserved for future redirect working data; its file format and behavior remain undefined.
+Old address that leads visitors to a Page, by slug, or to another address. Redirects are stored in `bro/redirects.json`. Bro creates one when the address of a published Page changes; Users can also manage them by hand. A page at the same address always takes precedence. The format and behavior are specified in `openspec/specs/redirect-management`.
 
-### Template And Bro Slot
+### Image
 
-Developer-authored repository-local Template discovered under `templates/`. A Template uses declarative `bro-page` and `bro-slot` elements. Slots define typed editorial values and form structure. The CMS selects but never edits Templates.
-
-### Canonical Content
-
-`/bro/assets.json` and `/bro/assets/` are reserved for future asset working data; their file formats and behavior remain undefined.
+File in `public/`. Uploads go to `public/images/` under an unused name and are published only when a changed Page uses them.
 
 ### Framework Profile
 
-Adapter selected globally by Site configuration. It validates framework semantics, creates scaffold files, discovers/interprets declarative Templates, maps Pages and local Assets, and provides render/build behavior. Astro is only MVP profile. Framework adapters preserve developer-authored native content.
+Adapter that turns Bro content into native framework pages during the build. Astro is the only profile, installed in `bro/astro/`. It preserves developer-authored native content.
+
+### Preview
+
+Page with its unpublished changes, rendered in the browser by the Site's own components. Components run in a separate Worker and the result is shown in an isolated frame: neither can read the GitHub token. The published Site is always built by GitHub Actions.
+
+### Destination
+
+Where GitHub Actions publishes a Site: GitHub Pages or an FTP server. It is part of `bro/config.json`; FTP credentials exist only as GitHub secrets. Changing it is a commit of its own, which does not include unpublished changes.
 
 ### Setup
 
-Repository validation and initialization. Initializable repositories receive a preview of added, changed, preserved, and deleted files. Existing content is preserved or replaced only after explicit User choice and destructive confirmation. Initial scaffold contains empty Page/Asset catalogs, example CMS Template, Astro runtime, and publishing workflow.
+Activation of Bro on an empty repository or an existing Astro project. It previews the files to add and never replaces existing ones.
 
 ## Rules
 
 - Browser performs semantic validation; GitHub remains authoritative for repository and merge acceptance.
-- Structural validation errors block Save draft, Save, and Publish. Incomplete editorial values may be saved to a draft but block Publish.
-- User edits one selected branch at a time. All Page and Menu mutations form one pending local change set before GitHub write.
-- On production branch, pending changes offer Save draft or Publish. On valid non-production branch, Publish remains available with or without pending changes; Save appears only for pending changes.
-- Publish on production commits directly. Publish on non-production branch commits pending changes then asks GitHub to merge branch into production. Bro does not resolve conflicts automatically or delete merged branches.
-- Page creation starts with Template selection, then shows Slot-driven form. Saving form stages changes and returns to Page list; it does not create a GitHub commit.
-- Page deletion requires named confirmation and valid canonical references. Sites may contain zero Pages.
-- MVP preserves future-ready language, translation-group, and Redirect data without semantic interpretation. It removes partial i18n/Redirect UI, Worker commands, validators, and Astro renderers rather than leaving hidden behavior.
+- Every edit is saved in the browser at once. Incomplete values are accepted while editing but block Publish.
+- Publish writes all unpublished changes in one commit.
+- A Page moves together with its subpages, all or none.
+- Pages whose drafts exchanged addresses are discarded together, so that no text is lost.
+- When subpages are published on a Site with an earlier adapter, the same commit updates `bro/astro/`. Files changed by a developer need confirmation.
+- FTP deployments delete only files uploaded by an earlier deployment of Bro, and never store or show the credentials.
+- Page creation asks for title, parent, and address, then opens the section editor.
+- Page deletion requires named confirmation, removes the Page from menus, and keeps nested items and subpages.
 - Presentation components do not access GitHub providers, canonical JSON, Worker adapters, or browser credential storage directly.
 - Tests target public Worker API, adapter ports, and observable UI behavior. Do not bind tests to component structure or provider internals.
 
 ## Deferred
 
-- Internationalization UI, validation, resolution, rendering, and translation-group operations; contract metadata remains preserved.
-- Redirect editor, validation, resolution, and rendering; canonical Redirect catalog remains preserved.
-- Deployment monitoring, Action reruns, branch cleanup, collaboration, locks, and conflict-resolution UX.
+- Internationalization UI, validation, resolution, rendering, and translation-group operations.
+- Draft branches, collaboration, locks, and merging two versions of the same file.
+- Deployment through SFTP and several destinations for one Site.
 - Standalone Asset inventory/cleanup workspace.
-- Dynamic blocks, relations, external image URLs, additional Framework Profiles, and template-authoring SDK.
+- Relations and additional Framework Profiles.

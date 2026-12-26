@@ -20,6 +20,7 @@ describe('Bro configuration', () => {
     ['invalid semantic version', '{"version":"1.0","websiteName":"Bro","framework":"astro"}'],
     ['blank website name', '{"version":"1.0.0","websiteName":" ","framework":"astro"}'],
     ['unsupported framework', '{"version":"1.0.0","websiteName":"Bro","framework":"other"}'],
+    ['invalid pages prefix', '{"version":"1.0.0","websiteName":"Bro","framework":"astro","pagesPrefix":"/x"}'],
     ['blank production branch', '{"version":"1.0.0","websiteName":"Bro","framework":"astro","productionBranch":" "}'],
   ])('rejects %s', (_scenario, content) => {
     expect(parseBroConfig(content)).toBeNull()

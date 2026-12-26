@@ -1,0 +1,60 @@
+{
+  "layouts": [
+    { "name": "standard", "label": "Standard", "areas": [{ "name": "main", "label": "Contenuto" }] }
+  ],
+  "sections": [
+    {
+      "type": "hero",
+      "label": "Testata",
+      "fields": [
+        { "name": "title", "label": "Titolo", "type": "text", "required": true },
+        { "name": "text", "label": "Sottotitolo", "type": "longtext" },
+        { "name": "image", "label": "Immagine", "type": "image" },
+        { "name": "imageAlt", "label": "Descrizione dell'immagine", "type": "text" }
+      ]
+    },
+    {
+      "type": "text",
+      "label": "Testo",
+      "fields": [{ "name": "body", "label": "Testo", "type": "markdown", "required": true }]
+    },
+    {
+      "type": "text-image",
+      "label": "Testo con immagine",
+      "fields": [
+        { "name": "body", "label": "Testo", "type": "markdown", "required": true },
+        { "name": "image", "label": "Immagine", "type": "image", "required": true },
+        { "name": "imageAlt", "label": "Descrizione dell'immagine", "type": "text" },
+        { "name": "imagePosition", "label": "Posizione dell'immagine", "type": "select", "options": ["right", "left"] }
+      ]
+    },
+    {
+      "type": "cards",
+      "label": "Schede",
+      "fields": [
+        { "name": "title", "label": "Titolo", "type": "text" },
+        {
+          "name": "items",
+          "label": "Schede",
+          "type": "list",
+          "required": true,
+          "fields": [
+            { "name": "title", "label": "Titolo", "type": "text", "required": true },
+            { "name": "text", "label": "Testo", "type": "longtext" },
+            { "name": "link", "label": "Collegamento", "type": "link" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "call-to-action",
+      "label": "Invito all'azione",
+      "fields": [
+        { "name": "title", "label": "Titolo", "type": "text", "required": true },
+        { "name": "text", "label": "Testo", "type": "longtext" },
+        { "name": "buttonLabel", "label": "Testo del pulsante", "type": "text", "required": true },
+        { "name": "link", "label": "Collegamento", "type": "link", "required": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Moving a section
+When the address of a Page with subpages changes, the system SHALL move the subpages with it, all together or not at all, after telling the User how many there are.
+
+#### Scenario: Section moved
+- **WHEN** the User moves `/servizi/`, which has three published subpages, below `/azienda/`
+- **THEN** the four Pages have addresses below `/azienda/servizi/`, menus lead to them, and each old address has a redirect
+
+#### Scenario: New address in use
+- **WHEN** the new address of one subpage is already used
+- **THEN** nothing moves and the system names that address
+
+#### Scenario: Browser cannot save
+- **WHEN** the browser fails to store the drafts of a move
+- **THEN** no Page has moved
+
+#### Scenario: Pages moved in two tabs
+- **WHEN** the User moves one Page in a tab and another Page in a second tab opened earlier
+- **THEN** both Pages keep their new addresses, menu items, and redirects
+
+#### Scenario: Page below itself
+- **WHEN** the User chooses a subpage of the Page as its new parent
+- **THEN** the move is not possible
+
+## MODIFIED Requirements
+
+### Requirement: Page list
+The system SHALL show Bro Pages as a tree that follows their addresses, with title, address, draft state, and problems. The User SHALL be able to collapse branches. A segment that has subpages but no Page SHALL be shown with a way to create the Page. It SHALL state when a developer page replaces a Bro Page at the same address.
+
+#### Scenario: Page changed by a developer into invalid JSON
+- **WHEN** a Page file cannot be read
+- **THEN** the list identifies it as unreadable and the other Pages remain editable
+
+#### Scenario: File name not accepted by the build
+- **WHEN** a developer adds a Page whose file name is not a valid address
+- **THEN** the system reports the problem and the User can repair it by changing the address
+
+#### Scenario: Subpage
+- **WHEN** Pages exist at `/servizi/` and `/servizi/consulenza/`
+- **THEN** the second is shown below the first
+
+#### Scenario: Segment without a Page
+- **WHEN** a Page exists at `/notizie/evento/` and none at `/notizie/`
+- **THEN** the tree shows `notizie` with the Page below it and offers to create the missing Page
+
+### Requirement: Page creation
+The system SHALL create a Page from a title and an address proposed from that title, at the first level or below another Page or segment. It SHALL show the complete address before creation. It SHALL reject invalid addresses and addresses already used by a Bro Page or a developer page.
+
+#### Scenario: Accented title
+- **WHEN** the User enters the title "Perché noi"
+- **THEN** the proposed address is `perche-noi`
+
+#### Scenario: Address in use
+- **WHEN** the address belongs to another Bro Page or a developer page
+- **THEN** the Page is not created and the reason is shown
+
+#### Scenario: Subpage created from its parent
+- **WHEN** the User adds a subpage to `/servizi/` with the title "Consulenza"
+- **THEN** the Page is created at `/servizi/consulenza/`
+
+#### Scenario: Same last part below different parents
+- **WHEN** Pages exist at `/italia/contatti/` and the User creates `/francia/contatti/`
+- **THEN** the Page is created
+
+### Requirement: Page address and deletion
+The system SHALL let the User change the last part of a Page address and its parent, updating the menus and redirects that use it, and delete a Page after naming it in a confirmation. Deletion SHALL remove its menu items, keeping their children, and the redirects that lead to it. The confirmation SHALL state when redirects will be removed. Subpages of a deleted Page SHALL keep their addresses.
+
+#### Scenario: Address changed
+- **WHEN** the User changes the address of a Page used in a menu
+- **THEN** the menu links to the new address
+
+#### Scenario: Published address changed
+- **WHEN** the User changes the address of a published Page
+- **THEN** the editor states that the old address will lead to the Page
+
+#### Scenario: Page deleted
+- **WHEN** the User confirms the deletion of a Page with nested menu items
+- **THEN** its item disappears and the nested items move up one level
+
+#### Scenario: Destination of a redirect deleted
+- **WHEN** the User deletes a Page that is the destination of two redirects
+- **THEN** the confirmation says that two redirects will be removed, and they are removed with the Page
+
+#### Scenario: Page with subpages deleted
+- **WHEN** the User deletes `/servizi/` and `/servizi/consulenza/` exists
+- **THEN** the confirmation says that the subpage stays, and it remains at its address

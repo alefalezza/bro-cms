@@ -1,0 +1,15 @@
+---
+import { siteUrl } from '../../../bro/astro/content'
+
+const { title, text, image, imageAlt = '' } = Astro.props
+---
+<section class="bro-hero">
+  <h1>{title}</h1>
+  {text && <p>{text}</p>}
+  {image && <img src={siteUrl(image)} alt={imageAlt} />}
+</section>
+
+<style>
+  .bro-hero { padding: 3rem 0; }
+  img { max-width: 100%; height: auto; }
+</style>
