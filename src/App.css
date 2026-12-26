@@ -186,17 +186,17 @@ details.card > summary + * { margin-top:1rem; }
 }
 
 /* The symbol of the logo while something loads: a stretch of its outline runs along the rest. */
-.loader { display:grid; justify-items:center; gap:.75rem; padding:3rem 1rem; color:var(--color-text-secondary); text-align:center; animation:loader-appear .3s .2s both; }
+.loader { display:grid; justify-items:center; gap:.75rem; padding:3rem 1rem; color:var(--color-text-secondary); text-align:center; animation:loader-appear .3s calc(.2s + var(--loader-elapsed, 0s)) both; }
 .loader p { margin:0; }
 .loader-mark { width:1.15em; height:1.15em; margin-right:.5em; vertical-align:-.2em; }
 .loader > .loader-mark { width:3.5rem; height:3.5rem; margin:0; }
 .loader-track { opacity:.2; }
-.loader-trace { stroke-dasharray:40 60; animation:loader-trace 1.6s linear infinite; }
-.loader-dot { transform-box:fill-box; transform-origin:center; animation:loader-dot .8s ease-in-out infinite alternate; }
+.loader-trace { stroke-dasharray:40 60; animation:loader-trace 1.6s linear var(--loader-elapsed, 0s) infinite; }
+.loader-dot { transform-box:fill-box; transform-origin:center; animation:loader-dot .8s ease-in-out var(--loader-elapsed, 0s) infinite alternate; }
 /* The colors of the logo cannot be read on the primary color. */
 .btn-primary .loader-mark g { stroke:currentColor; }
 .btn-primary .loader-dot { fill:currentColor; }
-/* Waits shorter than the delay show nothing, instead of a flash. */
+/* Waits shorter than the delay show nothing, instead of a flash. Loader sets the time already waited, as a negative number. */
 @keyframes loader-appear { from { opacity:0; } }
 @keyframes loader-trace { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
 @keyframes loader-dot { from { transform:scale(.75); } to { transform:scale(1.1); } }

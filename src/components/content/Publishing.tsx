@@ -17,6 +17,7 @@ export function Publishing() {
   const [error, setError] = useState<unknown>(null)
   /** A new number rereads the deployment. */
   const [refreshes, setRefreshes] = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [isEditingDestination, setIsEditingDestination] = useState(false)
   const hasConflicts = view.changes.some(({ conflict }) => conflict)
   const hasProblems = view.changes.some(({ problems }) => problems > 0) || view.menuProblems > 0 || view.redirectProblems > 0
@@ -43,14 +44,18 @@ export function Publishing() {
   }
 
   const refresh = async () => {
+    setIsRefreshing(true)
     if (await perform({ type: 'open' })) setRefreshes((count) => count + 1)
+    setIsRefreshing(false)
   }
 
   return (
     <section>
       <div className="page-heading">
         <h3>Pubblicazione</h3>
-        <button type="button" className="btn-secondary" disabled={isBusy} onClick={refresh}>Aggiorna da GitHub</button>
+        <button type="button" className="btn-secondary" disabled={isBusy} onClick={refresh}>
+          {isRefreshing ? <><LoaderMark />Aggiornamento...</> : 'Aggiorna da GitHub'}
+        </button>
       </div>
       {error !== null && <ErrorMessage error={error} />}
 
@@ -150,6 +155,7 @@ function DeploymentStatus({ onCheckDestination }: { onCheckDestination(): void }
   const [error, setError] = useState<unknown>(null)
   /** A new object starts reading again. */
   const [request, setRequest] = useState({ delay: 0 })
+  const [isRestarting, setIsRestarting] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -173,23 +179,29 @@ function DeploymentStatus({ onCheckDestination }: { onCheckDestination(): void }
   }, [api, owner, name, publishedAt, request])
 
   const restart = async (runId: number) => {
+    setError(null)
+    setIsRestarting(true)
     try {
       await api.restartDeployment(owner, name, runId)
       setDeployment((previous) => previous && { ...previous, state: 'waiting' })
       setRequest({ delay: pollInterval })
     } catch (cause) {
       setError(cause)
+    } finally {
+      setIsRestarting(false)
     }
   }
 
   const repositoryUrl = `https://github.com/${owner}/${name}`
+  // An error stops the reading until the User retries.
+  const isFollowed = error === null && (deployment?.state === 'waiting' || deployment?.state === 'running')
   return (
     <section className="card deployment">
       <h4>Stato del sito</h4>
-      {error !== null && <ErrorMessage error={error} onRetry={() => setRequest({ delay: 0 })} />}
+      {error !== null && <ErrorMessage error={error} onRetry={() => { setError(null); setRequest({ delay: 0 }) }} />}
       <div role="status">
         {!deployment && error === null && <p><LoaderMark />Lettura dello stato...</p>}
-        {deployment && <p>{(deployment.state === 'waiting' || deployment.state === 'running') && <LoaderMark />}{deploymentText[deployment.state]}</p>}
+        {deployment && <p>{isFollowed && <LoaderMark />}{deploymentText[deployment.state]}</p>}
         {deployment?.state === 'failed' && (deployment.destination === 'ftp'
           ? <p>Il sito online può essere aggiornato solo in parte. Controlla server, cartella e credenziali: il motivo è nei dettagli su GitHub.</p>
           : <p>Il sito online non è cambiato.</p>)}
@@ -202,7 +214,9 @@ function DeploymentStatus({ onCheckDestination }: { onCheckDestination(): void }
           {deployment.state === 'failed' && deployment.destination === 'ftp'
             && <button type="button" className="btn-secondary" onClick={onCheckDestination}>Controlla la destinazione</button>}
           {deployment.state === 'failed' && deployment.runId !== null && (
-            <button type="button" className="btn-secondary" onClick={() => restart(deployment.runId!)}>Riprova la pubblicazione</button>
+            <button type="button" className="btn-secondary" disabled={isRestarting} onClick={() => restart(deployment.runId!)}>
+              {isRestarting ? <><LoaderMark />Attendi...</> : 'Riprova la pubblicazione'}
+            </button>
           )}
         </div>
       )}

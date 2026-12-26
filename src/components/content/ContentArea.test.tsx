@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -220,6 +220,7 @@ describe('Page editing', () => {
 })
 
 describe('Page preview', () => {
+  const isPreparing = () => screen.queryAllByRole('status').some(({ textContent }) => textContent === 'Preparazione dell’anteprima...')
   const frame = () => screen.findByTitle<HTMLIFrameElement>('Pagina in anteprima', {}, { timeout: 3000 })
 
   it('shows unpublished changes in an isolated frame and follows links to other Pages', async () => {
@@ -228,10 +229,11 @@ describe('Page preview', () => {
     }))
     open('pages/chi-siamo', { [about]: page('Chi siamo'), 'bro/pages/contatti.json': page('Contatti') })
     await userEvent.click(await screen.findByRole('button', { name: 'Mostra anteprima' }))
-    expect(screen.getByText('Preparazione dell’anteprima...')).toBeTruthy()
+    expect(isPreparing()).toBe(true)
     fireEvent.change(screen.getByLabelText(/Titolo della pagina/), { target: { value: 'Bozza' } })
 
     expect((await frame()).getAttribute('sandbox')).toBe('allow-scripts')
+    expect(isPreparing()).toBe(false)
     await waitFor(async () => expect((await frame()).srcdoc).toContain('<h1>Bozza</h1>'), { timeout: 3000 })
     expect(screen.getByText(/Counter\.jsx/)).toBeTruthy()
 
@@ -254,7 +256,10 @@ describe('Page preview', () => {
     open('pages/chi-siamo', { [about]: page('Chi siamo') })
     await userEvent.click(await screen.findByRole('button', { name: 'Mostra anteprima' }))
     expect((await screen.findByRole('alert')).textContent).toContain('text.astro: broken')
+    expect(isPreparing()).toBe(false)
     await userEvent.click(screen.getByRole('button', { name: 'Riprova' }))
+    expect(isPreparing()).toBe(true)
+    expect(screen.queryByRole('alert')).toBeNull()
 
     expect((await frame()).srcdoc).toContain('ok')
   })
@@ -569,6 +574,16 @@ describe('Publishing', () => {
     expect(screen.getByRole('link', { name: /Chi siamo/ })).toBeTruthy()
   })
 
+  it('shows that GitHub is being read until the refresh ends', async () => {
+    open('publishing')
+    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Aggiorna da GitHub' })
+    fireEvent.click(button)
+    expect(button.textContent).toBe('Aggiornamento...')
+
+    await waitFor(() => expect(button.textContent).toBe('Aggiorna da GitHub'))
+    expect(button.disabled).toBe(false)
+  })
+
   it('reports a failed deployment and restarts it', async () => {
     const { runs } = open('pages')
     runs.push(workflowRun('failed'))
@@ -576,8 +591,41 @@ describe('Publishing', () => {
     expect(await screen.findByText(/non è riuscita/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Dettagli su GitHub' }).getAttribute('href')).toBe('https://github.com/run')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Riprova la pubblicazione' }))
+    const restart = screen.getByRole<HTMLButtonElement>('button', { name: 'Riprova la pubblicazione' })
+    fireEvent.click(restart)
+    expect(restart.disabled).toBe(true)
     expect(await screen.findByText(/In attesa/)).toBeTruthy()
+  })
+})
+
+describe('Deployment that cannot be followed', () => {
+  const isAnimated = (text: RegExp) => screen.getByText(text).querySelector('svg') !== null
+  afterEach(() => { vi.useRealTimers() })
+
+  it('recovers when a restart fails and the next one succeeds', async () => {
+    const { api, runs } = open('publishing')
+    runs.push(workflowRun('failed'))
+    vi.spyOn(api, 'restartDeployment').mockRejectedValueOnce(new CmsError('unavailable'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Riprova la pubblicazione' }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    await userEvent.click(await screen.findByRole('button', { name: 'Riprova la pubblicazione' }))
+
+    await screen.findByText(/In attesa/)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(isAnimated(/In attesa/)).toBe(true)
+  })
+
+  it('stops the animation when the status of a running deployment cannot be read', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    const { api, runs } = open('publishing')
+    runs.push(workflowRun('running'))
+    await screen.findByText(/Pubblicazione in corso/)
+    expect(isAnimated(/Pubblicazione in corso/)).toBe(true)
+
+    vi.spyOn(api, 'readDeployment').mockRejectedValueOnce(new CmsError('unavailable'))
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(isAnimated(/Pubblicazione in corso/)).toBe(false)
   })
 })
 
@@ -626,7 +674,7 @@ describe('Destination of the Site', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await userEvent.click(saveButton())
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Ho creato i due secret su GitHub' }))
-    await userEvent.click(saveButton())
+    await userEvent.click(await screen.findByRole('button', { name: 'Salva destinazione' }))
 
     expect(await screen.findByText(/^Destinazione salvata/)).toBeTruthy()
     expect(commits).toHaveLength(1)
@@ -637,10 +685,12 @@ describe('Destination of the Site', () => {
     await fill(complete)
     files['.github/workflows/bro-deploy.yml'] = 'custom'
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    await userEvent.click(saveButton())
+    const button = saveButton()
+    fireEvent.click(button)
+    expect(button.textContent).toBe('Salvataggio...')
     expect(await screen.findByText(/bisogna confermare che va sostituito/)).toBeTruthy()
     expect(commits).toEqual([])
-    await userEvent.click(saveButton())
+    await userEvent.click(await screen.findByRole('button', { name: 'Salva destinazione' }))
 
     expect(await screen.findByText(/^Destinazione salvata/)).toBeTruthy()
     expect(confirm.mock.calls[1][0]).toContain('Un tecnico ha modificato il file')

@@ -4,6 +4,7 @@ import type { DestinationChange } from '../../deployment/destination'
 import { findFtpProblems, normalizeFtpSettings, type FtpDeployment, type FtpField } from '../../deployment/ftpSettings'
 import { ftpSecrets, ftpServerSecret } from '../../deployment/ftpWorkflow'
 import { ErrorMessage } from '../ErrorMessage'
+import { LoaderMark } from '../Loader'
 import { useContent } from './contentContext'
 
 interface DestinationSettingsProps { isEditing: boolean; onEdit(isEditing: boolean): void }
@@ -57,6 +58,7 @@ function DestinationForm({ onClose }: { onClose(result: ReactNode): void }) {
   const [areSaved, setAreSaved] = useState<boolean | null>(null)
   const [isChecked, setIsChecked] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [isSaving, setIsSaving] = useState(false)
   const [isRefused, setIsRefused] = useState(false)
   /** Previous server, when its credentials may have been replaced by a change that failed later. */
   const [stoppedServer, setStoppedServer] = useState<string | null>(null)
@@ -91,6 +93,7 @@ function DestinationForm({ onClose }: { onClose(result: ReactNode): void }) {
       areCredentialsOnGitHub: areOnGitHub, replaceWorkflow: isCustom,
     }
     setError(null)
+    setIsSaving(true)
     try {
       const { areSecretsLeft } = await run({ type: 'change-destination', change: next })
       const isSame = destination.workflow === 'bro' && JSON.stringify(destination.settings) === JSON.stringify(next.settings)
@@ -105,6 +108,7 @@ function DestinationForm({ onClose }: { onClose(result: ReactNode): void }) {
       setError(cause)
       // Show what changed on GitHub, so that the next attempt asks for the right confirmations.
       await run({ type: 'open' }).catch(() => undefined)
+      setIsSaving(false)
     }
   }
 
@@ -168,7 +172,7 @@ function DestinationForm({ onClose }: { onClose(result: ReactNode): void }) {
         </p>
       )}
       <div className="actions">
-        <button type="submit" className="btn-primary">Salva destinazione</button>
+        <button type="submit" className="btn-primary">{isSaving ? <><LoaderMark />Salvataggio...</> : 'Salva destinazione'}</button>
         <button type="button" className="btn-secondary" onClick={() => onClose(null)}>Annulla</button>
       </div>
     </form>

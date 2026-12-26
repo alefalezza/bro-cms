@@ -10,6 +10,6 @@
 <button disabled><LoaderMark />Connessione...</button>
 ```
 
-- **The large form appears after 0.2 seconds**, so that a short wait does not flash.
+- **The large form appears after 0.2 seconds**, so that a short wait does not flash. Opening a Site is made of several waits, each with its own `Loader`: a new one takes over the time already waited, so the animation does not start again.
 - **One color on primary buttons**, where the colors of the logo cannot be read.
 - **No animation while saving or refreshing the preview.** These happen during typing and would distract; their text is enough.

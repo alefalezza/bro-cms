@@ -98,7 +98,7 @@ export function PagePreview({ slug, onClose }: { slug: string; onClose(): void }
         ))}
         <button type="button" className="btn-icon" aria-label="Chiudi anteprima" autoFocus onClick={onClose}>✕</button>
       </div>
-      {error !== null && <ErrorMessage error={error} onRetry={() => setAttempt((count) => count + 1)} />}
+      {error !== null && <ErrorMessage error={error} onRetry={() => { setError(null); setIsRefreshing(true); setAttempt((count) => count + 1) }} />}
       {linkMessage && <p className="notice" role="status">{linkMessage}</p>}
       {content && content.notices.length > 0 && (
         <details className="notice">
