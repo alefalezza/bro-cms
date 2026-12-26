@@ -29,6 +29,12 @@ In **Pubblicazione** a site can move from GitHub Pages to a hosting plan with FT
 
 Each deployment uploads only what changed and deletes only files that an earlier deployment uploaded, listed on the server in `.bro-deploy.json` and `.bro-deploy.2.json`. Do not delete those files: without them, old pages stay online. See `openspec/specs/site-deployment`.
 
+## Publishing Bro
+
+After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and build, then publishes Bro to GitHub Pages. Enable it once in **Settings > Pages > Source: GitHub Actions**.
+
 ## Next steps
 
-No change is in progress. Work left for later is listed under "Deferred" in `CONTEXT.md`.
+1. publish Bro on GitHub Pages for the first time (`openspec/changes/publish-bro`)
+
+Work left for later is listed under "Deferred" in `CONTEXT.md`.
