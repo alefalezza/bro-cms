@@ -3,6 +3,7 @@ import { HashRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import './App.css'
 import logo from './assets/logo-h.svg?raw'
 import { ErrorMessage } from './components/ErrorMessage'
+import { Loader } from './components/Loader'
 import { LoginForm } from './components/LoginForm'
 import { SiteList } from './components/SiteList'
 import { SitePage } from './components/SitePage'
@@ -22,7 +23,7 @@ function Session({ api, token, headerSlot }: { api: CmsClient; token: string; he
   useEffect(connect, [connect])
 
   if (error !== null) return <main className="app-main"><ErrorMessage error={error} onRetry={connect} /></main>
-  if (readyToken !== token) return null
+  if (readyToken !== token) return <main className="app-main"><Loader>Avvio di Bro...</Loader></main>
   return (
     <Routes>
       <Route path="/sites/:owner/:repository/*" element={<SitePage api={api} headerSlot={headerSlot} />} />

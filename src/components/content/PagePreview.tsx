@@ -4,6 +4,7 @@ import type { PreviewNotice } from '../../preview/pageRenderer'
 import { createPreviewClient, type PreviewClient } from '../../preview/previewClient'
 import { preparePreviewDocument, type PreviewMessage } from '../../preview/previewDocument'
 import { ErrorMessage } from '../ErrorMessage'
+import { Loader } from '../Loader'
 import { useContent } from './contentContext'
 
 const refreshDelay = 400
@@ -105,10 +106,13 @@ export function PagePreview({ slug, onClose }: { slug: string; onClose(): void }
           <ul>{content.notices.map(({ kind, name: item }) => <li key={`${kind}-${item}`}>{noticeText[kind]}: {item}</li>)}</ul>
         </details>
       )}
-      <ScaledFrame width={device.width}>
-        {/* Without `allow-same-origin`, scripts of the site cannot reach the token or the drafts. */}
-        {content && <iframe ref={frame} title="Pagina in anteprima" sandbox="allow-scripts" srcDoc={content.html} />}
-      </ScaledFrame>
+      {!content && error === null && <div className="preview-frame"><Loader>Preparazione dell’anteprima...</Loader></div>}
+      {content && (
+        <ScaledFrame width={device.width}>
+          {/* Without `allow-same-origin`, scripts of the site cannot reach the token or the drafts. */}
+          <iframe ref={frame} title="Pagina in anteprima" sandbox="allow-scripts" srcDoc={content.html} />
+        </ScaledFrame>
+      )}
     </section>
   )
 }

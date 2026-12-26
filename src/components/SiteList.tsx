@@ -4,6 +4,7 @@ import type { ListedSite } from '../repositories/repositorySelection'
 import type { CmsClient } from '../worker/cmsClient'
 import { EmptyRepositoryState } from './EmptyRepositoryState'
 import { ErrorMessage } from './ErrorMessage'
+import { Loader, LoaderMark } from './Loader'
 import { incompatibilityReasons } from './siteText'
 
 const statusLabels: Record<Exclude<ListedSite['status'], 'incompatible'>, string> = {
@@ -44,11 +45,11 @@ export function SiteList({ api }: { api: CmsClient }) {
       <div className="page-heading">
         <h2>I tuoi siti</h2>
         <button type="button" className="btn-secondary" onClick={load} disabled={isLoading}>
-          {isLoading ? 'Caricamento...' : 'Aggiorna'}
+          {isLoading ? <>{sites && <LoaderMark />}Caricamento...</> : 'Aggiorna'}
         </button>
       </div>
       {error !== null && <ErrorMessage error={error} onRetry={load} />}
-      {!sites && isLoading && <p role="status">Caricamento dei repository...</p>}
+      {!sites && isLoading && <Loader>Caricamento dei repository...</Loader>}
       {sites?.length === 0 && <EmptyRepositoryState />}
       {sites && sites.length > 0 && (
         <>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ErrorMessage } from '../ErrorMessage'
+import { LoaderMark } from '../Loader'
 import { useContent } from './contentContext'
 import type { InputProps } from './FieldList'
 
@@ -41,7 +42,7 @@ export function ImageInput({ input, value, onChange }: { input: InputProps; valu
           {view.images.map((image) => <option key={image} value={image}>{image}</option>)}
         </select>
         <label className="upload">
-          {isUploading ? 'Caricamento...' : 'Carica un’immagine'}
+          <span>{isUploading ? <><LoaderMark />Caricamento...</> : 'Carica un’immagine'}</span>
           <input
             ref={fileInput} type="file" accept="image/avif,image/gif,image/jpeg,image/png,image/svg+xml,image/webp" disabled={isUploading}
             onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }}

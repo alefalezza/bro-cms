@@ -189,6 +189,22 @@ describe('site list', () => {
 })
 
 describe('site page', () => {
+  it('announces the wait until the session and the site are ready', async () => {
+    let connect!: () => void
+    let openSite!: (site: Site) => void
+    api.setToken.mockReturnValue(new Promise((resolve) => { connect = () => resolve(undefined) }))
+    api.openSite.mockReturnValue(new Promise((resolve) => { openSite = resolve }))
+    open('/sites/owner/site')
+    expect((await screen.findByRole('status')).textContent).toBe('Avvio di Bro...')
+
+    connect()
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Apertura del sito...'))
+
+    openSite(configured)
+    expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()
+    expect(screen.queryByText('Apertura del sito...')).toBeNull()
+  })
+
   it('returns to the list when the logo is selected in a site', async () => {
     open('/sites/owner/site')
     expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()

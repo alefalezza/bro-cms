@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { githubTokenCreationUrl } from '../auth/githubAuth'
 import { CmsError } from '../cmsError'
 import { ErrorMessage } from './ErrorMessage'
+import { LoaderMark } from './Loader'
 
 interface LoginFormProps {
   onLogin: (token: string) => Promise<void>
@@ -44,7 +45,7 @@ export function LoginForm({ onLogin, isLoading, sessionExpired = false }: LoginF
           />
           {error !== null && <ErrorMessage error={error} />}
           <button type="submit" disabled={isLoading || !token.trim()} className="btn-primary">
-            {isLoading ? 'Connessione...' : 'Connetti'}
+            {isLoading ? <><LoaderMark />Connessione...</> : 'Connetti'}
           </button>
         </form>
         <p className="secondary">Il token resta in questo browser finché non esci.</p>

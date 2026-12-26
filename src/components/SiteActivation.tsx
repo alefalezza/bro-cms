@@ -4,6 +4,7 @@ import type { ActivationPreview } from '../activation/siteActivation'
 import type { Site } from '../repositories/repositorySelection'
 import type { CmsClient } from '../worker/cmsClient'
 import { ErrorMessage } from './ErrorMessage'
+import { Loader, LoaderMark } from './Loader'
 
 const problemText: Record<Exclude<ActivationProblem['kind'], 'conflict'>, string> = {
   'not-astro': 'Il repository contiene file, ma non un progetto Astro nella cartella principale.',
@@ -70,7 +71,7 @@ export function SiteActivation({ api, site: { owner, name }, onActivated }: Site
 
   if (!preview || !options) {
     return error === null
-      ? <p role="status">Analisi del repository...</p>
+      ? <Loader>Analisi del repository...</Loader>
       : <ErrorMessage error={error} onRetry={() => refresh()} />
   }
 
@@ -154,7 +155,7 @@ export function SiteActivation({ api, site: { owner, name }, onActivated }: Site
         type="button" className="btn-primary" onClick={activate}
         disabled={isActivating || isUpdating || preview.problems.length > 0}
       >
-        {isActivating ? 'Attivazione...' : isNew ? 'Crea il sito' : 'Attiva Bro'}
+        {isActivating ? <><LoaderMark />Attivazione...</> : isNew ? 'Crea il sito' : 'Attiva Bro'}
       </button>
     </section>
   )

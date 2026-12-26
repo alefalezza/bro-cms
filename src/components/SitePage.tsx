@@ -5,6 +5,7 @@ import type { Site } from '../repositories/repositorySelection'
 import type { CmsClient } from '../worker/cmsClient'
 import { ContentArea } from './content/ContentArea'
 import { ErrorMessage } from './ErrorMessage'
+import { Loader } from './Loader'
 import { SiteActivation } from './SiteActivation'
 import { incompatibilityReasons } from './siteText'
 
@@ -49,7 +50,7 @@ function SiteWorkspace({ api, headerSlot, owner, name }: SitePageProps & { owner
         headerSlot,
       )}
       {error !== null && <ErrorMessage error={error} onRetry={load} />}
-      {!site && error === null && <p role="status">Apertura del sito...</p>}
+      {!site && error === null && <Loader>Apertura del sito...</Loader>}
       {site && <SiteContent api={api} site={site} onSiteChange={setSite} />}
     </main>
   )

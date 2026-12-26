@@ -3,6 +3,7 @@ import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { ContentView } from '../../content/contentView'
 import type { CmsClient } from '../../worker/cmsClient'
 import { ErrorMessage } from '../ErrorMessage'
+import { Loader } from '../Loader'
 import { ContentContext, menusPath, pagePath, redirectsPath, type ContentSession, type SaveAction, type UnsavedEdit } from './contentContext'
 import { MenuEditor } from './MenuEditor'
 import { PageEditor } from './PageEditor'
@@ -87,7 +88,7 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
   )
 
   if (!session) {
-    return error === null ? <p role="status">Caricamento dei contenuti...</p> : <ErrorMessage error={error} onRetry={open} />
+    return error === null ? <Loader>Caricamento dei contenuti...</Loader> : <ErrorMessage error={error} onRetry={open} />
   }
 
   const { changes, menuProblems, redirectProblems } = session.view

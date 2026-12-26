@@ -228,6 +228,7 @@ describe('Page preview', () => {
     }))
     open('pages/chi-siamo', { [about]: page('Chi siamo'), 'bro/pages/contatti.json': page('Contatti') })
     await userEvent.click(await screen.findByRole('button', { name: 'Mostra anteprima' }))
+    expect(screen.getByText('Preparazione dell’anteprima...')).toBeTruthy()
     fireEvent.change(screen.getByLabelText(/Titolo della pagina/), { target: { value: 'Bozza' } })
 
     expect((await frame()).getAttribute('sandbox')).toBe('allow-scripts')

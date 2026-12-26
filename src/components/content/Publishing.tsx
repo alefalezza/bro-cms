@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import type { AdapterUpdate } from '../../content/adapterVersions'
 import type { ContentChange, Deployment } from '../../content/contentView'
 import { ErrorMessage } from '../ErrorMessage'
+import { LoaderMark } from '../Loader'
 import { menusPath, redirectsPath, useContent } from './contentContext'
 import { changeKindText, countText } from './contentText'
 import { DestinationSettings } from './DestinationSettings'
@@ -86,7 +87,7 @@ export function Publishing() {
               </p>
             )}
             <button type="button" className="btn-primary" disabled={isBusy || hasConflicts || hasProblems || hasUnsaved} onClick={publish}>
-              {isBusy ? 'Attendi...' : `Pubblica ${countText(view.changes.length, 'modifica', 'modifiche')}`}
+              {isBusy ? <><LoaderMark />Attendi...</> : `Pubblica ${countText(view.changes.length, 'modifica', 'modifiche')}`}
             </button>
           </>
         )}
@@ -187,8 +188,8 @@ function DeploymentStatus({ onCheckDestination }: { onCheckDestination(): void }
       <h4>Stato del sito</h4>
       {error !== null && <ErrorMessage error={error} onRetry={() => setRequest({ delay: 0 })} />}
       <div role="status">
-        {!deployment && error === null && <p>Lettura dello stato...</p>}
-        {deployment && <p>{deploymentText[deployment.state]}</p>}
+        {!deployment && error === null && <p><LoaderMark />Lettura dello stato...</p>}
+        {deployment && <p>{(deployment.state === 'waiting' || deployment.state === 'running') && <LoaderMark />}{deploymentText[deployment.state]}</p>}
         {deployment?.state === 'failed' && (deployment.destination === 'ftp'
           ? <p>Il sito online può essere aggiornato solo in parte. Controlla server, cartella e credenziali: il motivo è nei dettagli su GitHub.</p>
           : <p>Il sito online non è cambiato.</p>)}
