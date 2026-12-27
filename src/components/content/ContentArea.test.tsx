@@ -377,6 +377,15 @@ describe('Redirects', () => {
     expect(screen.getByText('Non ci sono ancora redirect.')).toBeTruthy()
   })
 
+  it('asks for the part that follows the Site address when an old address is invalid', async () => {
+    open('redirects')
+    const form = within(await screen.findByRole('form', { name: 'Nuovo redirect' }))
+    await userEvent.type(form.getByLabelText('Vecchio indirizzo'), 'pagina')
+    await userEvent.click(form.getByRole('button', { name: 'Aggiungi redirect' }))
+
+    expect(form.getByRole('alert').textContent).toContain('la parte che segue l’indirizzo del sito')
+  })
+
   it('show which ones to correct and which ones a page makes inactive', async () => {
     open('redirects', { [about]: page('Chi siamo'), [redirectsFile]: '[{"from":"/chi-siamo/","url":"/x/"},{"from":"/a/","slug":"assente"}]' })
 

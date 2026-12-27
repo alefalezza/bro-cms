@@ -78,6 +78,69 @@ export function followPagesInMenus(menus: Menu[], newSlugs: ReadonlyMap<string, 
   return menus.map((menu) => ({ ...menu, pageTree: follow(menu.pageTree) }))
 }
 
+/**
+ * Adds back the published items of the given Pages that are missing, below the same parent. An item takes back
+ * its published children that moved up when it was removed. Every other item stays as it is.
+ */
+export function restoreMenuItems(menus: Menu[], published: Menu[], slugs: ReadonlySet<string>): Menu[] {
+  return menus.map((menu) => {
+    const source = published.find(({ name }) => name === menu.name)
+    if (!source) return menu
+    // Published items of these Pages that are still in the menu are not added again.
+    const key = ({ slug, label }: MenuItem) => JSON.stringify([slug, label])
+    const present = new Map<string, number>()
+    const count = (items: MenuItem[]) => items.forEach((item) => {
+      present.set(key(item), (present.get(key(item)) ?? 0) + 1)
+      count(item.children)
+    })
+    count(menu.pageTree)
+
+    // `before` are the published siblings of missing parents, which precede `wanted` at this level.
+    const restore: Restore = (level, wanted, before = []) => wanted.reduce((result, item, index) => {
+      const earlier = [...before, ...wanted.slice(0, index)]
+      if (item.slug !== undefined && slugs.has(item.slug)) {
+        const remaining = present.get(key(item)) ?? 0
+        if (remaining === 0) return insertItem(result, item, earlier, restore)
+        present.set(key(item), remaining - 1)
+      }
+      const at = findSameItem(result, item)
+      // Without its parent, what is below it returns to this level.
+      if (at === -1) return restore(result, item.children, earlier)
+      return result.with(at, { ...result[at], children: restore(result[at].children, item.children) })
+    }, level)
+
+    return { ...menu, pageTree: restore(menu.pageTree, source.pageTree) }
+  })
+}
+
+type Restore = (level: MenuItem[], wanted: MenuItem[], before?: MenuItem[]) => MenuItem[]
+
+/** Inserts a published item after the nearest sibling that preceded it, or where its first child now is. */
+function insertItem(level: MenuItem[], item: MenuItem, earlier: MenuItem[], restore: Restore): MenuItem[] {
+  const others = [...level]
+  const adopted: MenuItem[] = []
+  const start = earlier.reduce((after, sibling) => Math.max(after, findSameItem(others, sibling) + 1), 0)
+  let position: number | null = null
+  for (const child of item.children) {
+    // The children moved up into the place of the item: look there first, as the same Page can be elsewhere too.
+    const from: number = position ?? start
+    const after = findSameItem(others.slice(from), child)
+    const at = after === -1 ? findSameItem(others, child) : from + after
+    if (at === -1) continue
+    position ??= at
+    adopted.push(...others.splice(at, 1))
+  }
+  position ??= start
+  return others.toSpliced(position, 0, { ...item, children: restore(adopted, item.children) })
+}
+
+/** Index of the item with the same destination, preferring the one with the same text; -1 when there is none. */
+function findSameItem(level: MenuItem[], { label, slug, url }: MenuItem): number {
+  const isSame = (other: MenuItem) => other.slug === slug && other.url === url
+  const exact = level.findIndex((other) => isSame(other) && other.label === label)
+  return exact === -1 ? level.findIndex(isSame) : exact
+}
+
 export function findItemProblems(item: MenuItem, slugs: ReadonlySet<string>): MenuItemProblem[] {
   const hasDestination = item.slug === undefined ? isMenuAddress(item.url ?? '') : slugs.has(item.slug)
   return [...(item.label.trim() ? [] : ['label' as const]), ...(hasDestination ? [] : ['destination' as const])]

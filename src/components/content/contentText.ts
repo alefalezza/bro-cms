@@ -15,7 +15,7 @@ export const problemText: Record<PageProblem['code'], string> = {
 }
 
 export const redirectProblemText: Record<RedirectProblem, string> = {
-  'from-invalid': 'Il vecchio indirizzo deve iniziare con / e contenere solo lettere senza accenti, numeri, punti, trattini e /. Scrivi solo la parte dopo il dominio, senza index.html finale.',
+  'from-invalid': 'Il vecchio indirizzo deve iniziare con / e contenere solo lettere senza accenti, numeri, punti, trattini e /. Scrivi solo la parte che segue l’indirizzo del sito, senza index.html finale: se il sito sta in una cartella, come utente.github.io/sito/, non ripeterla.',
   'from-duplicated': 'C’è già un redirect da questo indirizzo.',
   'from-is-file': 'A questo indirizzo c’è già un file del sito, che i visitatori ricevono.',
   destination: 'Scegli una pagina oppure indica un indirizzo valido, come /contatti/ o https://...',

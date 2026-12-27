@@ -15,7 +15,7 @@ import { collectPreviewFiles, type PreviewFiles } from '../preview/previewFiles'
 import { adapterVersions, findAdapterUpdates, type AdapterUpdate } from './adapterVersions'
 import type { ContentAction, ContentChange, ContentView, Deployment, ImageData, PageView } from './contentView'
 import type { Draft, DraftStore } from './draftStore'
-import { countMenuProblems, followPagesInMenus } from './menuTree'
+import { countMenuProblems, followPagesInMenus, restoreMenuItems } from './menuTree'
 import { findPageProblems, isValidSlug, newPage, pageAddress, readPageDocument, slugify, type PageProblem } from './pageDocument'
 import { planPageMove } from './pageTree'
 import { followPagesInRedirects, movePageInRedirects, redirectsPath, redirectSupportFiles, restoreRedirects } from './redirects'
@@ -220,9 +220,7 @@ export class ContentWorkspace {
         return void await this.write(site, pagePath(action.slug), json(action.document), { base: action.base })
       }
       case 'move-page': return void await this.movePage(site, action.slug, action.newSlug)
-      case 'delete-page':
-        await this.write(site, pagePath(action.slug), null)
-        return void await this.followPages(site, new Map([[action.slug, null]]))
+      case 'delete-page': return void await this.deletePage(site, action.slug)
       case 'save-menus': return void await this.writeList(site, navigationPath, action.menus, action.base)
       case 'save-redirects': return void await this.writeList(site, redirectsPath, action.redirects, action.base)
       case 'add-image': return this.addImage(site, action.fileName, action.bytes)
@@ -232,6 +230,16 @@ export class ContentWorkspace {
           if (draft) saveDraft(site, { ...draft, base: remoteContent(site, draft.path) })
         }
     }
+  }
+
+  private async deletePage(site: OpenSite, slug: string): Promise<void> {
+    const path = pagePath(slug)
+    // The published file of this Page: after a move, the one it started from.
+    const origin = site.drafts.get(path)?.movedFrom ?? (isPublishedPage(site, path) ? path : undefined)
+    await this.write(site, path, null)
+    const draft = origin === undefined ? undefined : site.drafts.get(origin)
+    if (draft) saveDraft(site, { ...draft, wasDeleted: true })
+    await this.followPages(site, new Map([[slug, null]]))
   }
 
   /** Moves a Page with its subpages. */
@@ -265,6 +273,8 @@ export class ContentWorkspace {
       const { content, movedFrom } = site.drafts.get(file) ?? {}
       return { file, movedFrom, isNewPage: typeof content === 'string' && movedFrom === undefined && hasMovedAway(site, file) }
     })
+    // Read before the drafts disappear. A Page that has only moved away keeps its menu items and redirects.
+    const deleted = discarded.map(({ file }) => file).filter((file) => isDeletedPage(site, file))
     discarded.forEach(({ file }) => site.drafts.delete(file))
     for (const { file } of discarded) {
       const remote = remoteContent(site, file)
@@ -279,6 +289,22 @@ export class ContentWorkspace {
     }
     await this.followPages(site, newSlugs)
     await this.restoreRedirectsReplacedBy(site, newSlugs)
+    await this.restoreReferences(site, new Set(deleted.map(pageSlug)))
+  }
+
+  /** Brings back the published menu items and redirects of Pages whose deletion has been discarded. */
+  private async restoreReferences(site: OpenSite, slugs: ReadonlySet<string>): Promise<void> {
+    if (slugs.size === 0) return
+    const menus = parseSiteMenus(remoteContent(site, navigationPath))
+    if (menus) {
+      const published = followPagesInMenus(menus, pendingSlugs(site))
+      await this.updateMenus(site, (current) => restoreMenuItems(current, published, slugs))
+    }
+    const redirects = parseSiteRedirects(remoteContent(site, redirectsPath))
+    if (!redirects) return
+    const published = followPagesInRedirects(redirects, pendingSlugs(site), (slug) => pageAddress(slug, site.pagesPrefix))
+    const isRestored = ({ slug }: Redirect) => slug !== undefined && slugs.has(slug)
+    await this.updateRedirects(site, (current) => restoreRedirects(current, published, isRestored))
   }
 
   /** Keeps menus and redirects on Pages that have a new slug, and removes what leads to a deleted Page, which has null. */
@@ -367,6 +393,7 @@ export class ContentWorkspace {
     const draft: Draft = {
       // A null base is meaningful: the file did not exist when the User started.
       path, base: previous ? previous.base : base, content, ...(movedFrom && movedFrom !== path && { movedFrom }),
+      ...(previous?.wasDeleted && { wasDeleted: true }),
     }
     if (await isPublished(site, draft)) site.drafts.delete(path)
     else saveDraft(site, draft)
@@ -614,6 +641,14 @@ function hasMovedAway(site: OpenSite, path: string): boolean {
   return [...site.drafts.values()].some(({ content, movedFrom }) => movedFrom === path && content !== null)
 }
 
+/** True when the User has deleted the Page published in this file, even if other content now uses its address. */
+function isDeletedPage(site: OpenSite, path: string): boolean {
+  const draft = site.drafts.get(path)
+  if (!path.startsWith(pagesDirectory) || remoteContent(site, path) === null) return false
+  // Deletions saved before the flag existed have only the empty file.
+  return draft?.wasDeleted === true || (draft?.content === null && !hasMovedAway(site, path))
+}
+
 /** A moved Page is now in the file of a published one that has been deleted. */
 function replacesPage(site: OpenSite, path: string): boolean {
   return site.drafts.get(path)?.movedFrom !== undefined && isPublishedPage(site, path)
@@ -669,8 +704,12 @@ function readDefinition(text: string | undefined): SiteDefinition {
 }
 
 function readMenus(site: OpenSite): Menu[] | null {
+  return parseSiteMenus(readText(site, navigationPath))
+}
+
+function parseSiteMenus(text: string | null): Menu[] | null {
   try {
-    const menus = JSON.parse(readText(site, navigationPath) ?? '[]')
+    const menus = JSON.parse(text ?? '[]')
     const isItem = (item: { label?: unknown; children?: unknown }): boolean =>
       typeof item?.label === 'string' && Array.isArray(item.children) && item.children.every(isItem)
     const isReadable = Array.isArray(menus)

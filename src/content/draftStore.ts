@@ -9,6 +9,8 @@ export interface Draft {
   content: string | Uint8Array | null
   /** Page file that this one replaces, when the Page address was changed. */
   movedFrom?: string
+  /** The Page published here has been deleted: discarding this draft restores what led to it, whatever its content now. */
+  wasDeleted?: boolean
 }
 
 export interface DraftStore {

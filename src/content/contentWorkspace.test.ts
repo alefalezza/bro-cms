@@ -3,6 +3,7 @@ import { siteFile } from '../activation/siteFiles'
 import { adapterVersions } from './adapterVersions'
 import type { ContentAction, ContentView } from './contentView'
 import { redirectSupportFiles } from './redirects'
+import type { MenuItem } from '../../site/bro/astro/contract'
 import type { Redirect } from '../../site/bro/astro/redirects-contract'
 import { createFakeSite, page, workflowRun } from '../test/fakeSite'
 
@@ -240,6 +241,131 @@ describe('Pages that exchange addresses', () => {
     expect(view.redirects).toEqual([{ from: '/b/', slug: 'a' }, { from: '/a/', slug: 'b' }])
 
     expect((await run({ type: 'discard', path: redirectsFile })).menus).toEqual(view.menus)
+  })
+})
+
+describe('discarded deletions', () => {
+  const link = (slug: string, children: MenuItem[] = []): MenuItem => ({ label: slug, slug, children })
+  const menus = [{ name: 'main', pageTree: [link('a'), link('b', [link('c')]), link('d')] }]
+  const redirects = [{ from: '/uno/', slug: 'b' }, { from: '/due/', url: '/x/' }]
+  const files = {
+    'bro/pages/a.json': page('A'), 'bro/pages/b.json': page('B'), 'bro/pages/c.json': page('C'), 'bro/pages/d.json': page('D'),
+    [navigation]: JSON.stringify(menus), [redirectsFile]: JSON.stringify(redirects),
+  }
+  const remove = (slug: string): ContentAction => ({ type: 'delete-page', slug })
+  const discard = (slug: string): ContentAction => ({ type: 'discard', path: `bro/pages/${slug}.json` })
+
+  it('restore menu items with their children and redirects, leaving nothing to publish', async () => {
+    const { run, reload } = setup(files)
+    await run(remove('b'))
+    await reload()
+
+    expect(await run(discard('b'))).toMatchObject({ changes: [], menus, redirects })
+  })
+
+  it('keep the other changes to menus and redirects', async () => {
+    const { run } = setup(files)
+    const added = { label: 'Nuova', url: '/n/', children: [] }
+    const extra = { from: '/tre/', url: '/y/' }
+    const deleted = await run(remove('b'))
+    await run({ type: 'save-menus', base: deleted.menusSource, menus: [{ name: 'main', pageTree: [...deleted.menus![0].pageTree, added] }] })
+    await run({ type: 'save-redirects', base: deleted.redirectsSource, redirects: [...deleted.redirects!, extra] })
+    const view = await run(discard('b'))
+
+    expect(view.menus![0].pageTree).toEqual([...menus[0].pageTree, added])
+    expect(view.redirects).toEqual([...redirects, extra])
+  })
+
+  it('restore only the references to the discarded Page', async () => {
+    const { run } = setup(files)
+    await run(remove('b'))
+    await run(remove('c'))
+
+    expect((await run(discard('b'))).menus![0].pageTree).toEqual([link('a'), link('b'), link('d')])
+    expect((await run(discard('c'))).changes).toEqual([])
+  })
+
+  it('restore references when the deleted Page had moved first', async () => {
+    const { run } = setup(files)
+    await run({ type: 'move-page', slug: 'b', newSlug: 'e' })
+    await run(remove('e'))
+
+    expect(await run(discard('b'))).toMatchObject({ changes: [], menus, redirects })
+  })
+
+  it.each([
+    ['a new Page', [{ type: 'create-page', slug: 'b', title: 'Altra' }]],
+    ['a moved Page', [{ type: 'move-page', slug: 'd', newSlug: 'b' }]],
+  ] satisfies [string, ContentAction[]][])('restore references when %s had taken the address', async (_scenario, actions) => {
+    const { run } = setup(files)
+    await run(remove('b'))
+    for (const action of actions) await run(action)
+
+    expect(await run(discard('b'))).toMatchObject({ changes: [], menus, redirects })
+  })
+
+  const saveMenu = async (run: (action: ContentAction) => Promise<ContentView>, pageTree: MenuItem[]) => {
+    const view = await run({ type: 'open' })
+    await run({ type: 'save-menus', base: view.menusSource, menus: [{ name: 'main', pageTree }] })
+  }
+  const move = (slug: string, newSlug: string): ContentAction => ({ type: 'move-page', slug, newSlug })
+
+  it('restore references when the Page that took the address has moved on', async () => {
+    const { run } = setup(files)
+    await run(remove('b'))
+    await run({ type: 'create-page', slug: 'b', title: 'Altra' })
+    await run(move('b', 'e'))
+
+    expect(await run(discard('e'))).toMatchObject({ changes: [], menus, redirects })
+  })
+
+  it('do not restore menu items removed by hand from a Page that moved away and back', async () => {
+    const { run } = setup(files)
+    await run({ type: 'save-page', slug: 'b', base: page('B'), document: JSON.parse(page('Nuovo titolo')) })
+    await saveMenu(run, [link('a')])
+    await run(move('b', 'e'))
+    await run(move('e', 'b'))
+
+    expect((await run(discard('b'))).menus![0].pageTree).toEqual([link('a')])
+  })
+
+  it.each([
+    ['a Page is also below another one', [link('d'), link('b', [link('d')])]],
+    ['a Page is also above another one', [link('b', [link('d')]), link('d')]],
+  ])('put menu items back in their place when %s', async (_scenario, pageTree) => {
+    const { run } = setup({ ...files, [navigation]: JSON.stringify([{ name: 'main', pageTree }]) })
+    await run(remove('b'))
+
+    expect((await run(discard('b'))).changes).toEqual([])
+  })
+
+  it('restore the published item beside a new one for the same address', async () => {
+    const { run } = setup(files)
+    const added = { ...link('b'), label: 'Nuova' }
+    await run(remove('b'))
+    await run({ type: 'create-page', slug: 'b', title: 'Altra' })
+    await saveMenu(run, [link('a'), link('c'), link('d'), added])
+
+    expect((await run(discard('b'))).menus![0].pageTree).toEqual([...menus[0].pageTree, added])
+  })
+
+  it('restore the order of the menu when a child returns before its parent', async () => {
+    const { run } = setup(files)
+    await run(remove('b'))
+    await run({ type: 'create-page', slug: 'b', title: 'Altra' })
+    await run(remove('c'))
+
+    expect((await run(discard('c'))).menus![0].pageTree).toEqual([link('a'), link('c'), link('d')])
+    expect((await run(discard('b'))).changes).toEqual([])
+  })
+
+  it('do not restore menu items removed by hand from a Page that was only edited', async () => {
+    const { run } = setup(files)
+    const view = await run({ type: 'open' })
+    await run({ type: 'save-menus', base: view.menusSource, menus: [{ name: 'main', pageTree: [link('a')] }] })
+    await run({ type: 'save-page', slug: 'b', base: page('B'), document: JSON.parse(page('Nuovo titolo')) })
+
+    expect((await run(discard('b'))).menus![0].pageTree).toEqual([link('a')])
   })
 })
 
