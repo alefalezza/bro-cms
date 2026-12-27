@@ -4,6 +4,8 @@ This is a CMS for Bro-managed websites in GitHub repositories.
 
 > Bro recognizes configured sites, existing Astro sites that can adopt Bro, and empty repositories ready for initialization. Activation adds files only; see `openspec/specs/site-activation`.
 
+To use Bro on your own site, read the [user guide](doc/README.md) (in Italian).
+
 ## Bro Repository Layout
 
 - `bro/config.json`: site configuration, with the FTP server when the site is published there

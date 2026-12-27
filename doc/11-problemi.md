@@ -1,0 +1,38 @@
+# Problemi e soluzioni
+
+## Accesso
+
+| Problema | Soluzione |
+| --- | --- |
+| "Il token non è valido, è scaduto oppure è stato revocato." | [Crea un nuovo token](02-primo-accesso.md#crea-il-token). Le modifiche non pubblicate restano nel browser. |
+| "Il token non ha i permessi necessari per questo repository." | Controlla i permessi del token. |
+| "Il repository non esiste oppure il token non può accedervi." | Aggiungi il repository al token. |
+| Il sito non compare nell'elenco. | Aggiungilo al token, poi premi **Aggiorna**. Controlla anche **Repository non utilizzabili**. |
+
+## Modifiche e pubblicazione
+
+| Problema | Soluzione |
+| --- | --- |
+| Non ritrovo le modifiche fatte su un altro computer. | Le bozze restano nel browser in cui le hai fatte: pubblicale da lì. |
+| "Il browser non riesce a salvare le bozze." | Libera spazio e controlla le impostazioni sulla privacy. La navigazione privata può impedirlo. |
+| "Il branch predefinito è protetto e non accetta modifiche dirette." | Bro non usa le pull request: la protezione va modificata su GitHub. |
+| "GitHub ha ricevuto troppe richieste." | Attendi qualche minuto. |
+| "Un file di Bro contiene dati non validi..." | Il messaggio indica il file: correggilo su GitHub. La storia del file mostra l'ultima versione buona. |
+
+## Sito online
+
+| Problema | Soluzione |
+| --- | --- |
+| La pubblicazione non riesce. | Apri **Dettagli su GitHub**. Con GitHub Pages controlla di aver [attivato la sorgente](08-pubblicare.md#la-prima-volta-con-github-pages). |
+| "I contenuti pubblicati sono su GitHub, ma non risulta alcuna pubblicazione automatica del sito per questa versione." | Il repository non ha un workflow per questa versione. Puoi aggiungere quello di Bro da **Cambia destinazione**, se nessun altro pubblica il sito. |
+| Vedo ancora la versione vecchia. | Ricarica la pagina senza cache (Ctrl+F5, o Cmd+Shift+R su Mac). |
+| Vedo una pagina diversa da quella modificata. | Il codice del sito ha una pagina allo stesso indirizzo, che ha la precedenza. |
+| Il menu non compare. | Il layout deve [mostrare il menu](10-personalizzare.md#mostrare-un-menu) e il nome deve coincidere. |
+| Il sito appare senza stili o con link rotti. | Se hai un comando di build personalizzato, deve usare le variabili `SITE_ORIGIN` e `SITE_BASE`. |
+
+## Anteprima
+
+| Problema | Soluzione |
+| --- | --- |
+| Manca una parte della pagina. | Alcuni componenti si vedono solo nel sito pubblicato: Bro li elenca sopra l'anteprima. |
+| "L'anteprima non riesce a mostrare questa pagina." | Le modifiche sono comunque salvate. Controlla il componente indicato nel messaggio, poi **Riprova**. |
