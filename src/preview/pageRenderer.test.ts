@@ -47,6 +47,18 @@ describe('page renderer', () => {
     expect(notices).toEqual([])
   })
 
+  it('gives components the logger and the cache of a static build', async () => {
+    const { html } = await render({ 'src/components/bro/text.astro': "---\nAstro.logger.info('a'); Astro.cache.set({ maxAge: 60 })\n---\n<i>Resta</i>", 'bro/pages/index.json': page('Home', [{ id: 'a', type: 'text', body: 'x' }]) })
+
+    expect(html).toContain('>Resta</i>')
+  })
+
+  it('removes the line breaks between elements, as Astro does when it builds', async () => {
+    const { html } = await render({ 'src/components/bro/text.astro': '<p><b>a</b>\n<b>b</b> <b>c</b></p>', 'bro/pages/index.json': page('Home', [{ id: 'a', type: 'text', body: 'x' }]) })
+
+    expect(html).toContain('>a</b><b>b</b> <b>c</b>')
+  })
+
   it('shows unfinished content that the build would refuse', async () => {
     const { html } = await render({
       'bro/pages/index.json': page('Home', [{ id: 'a', type: 'hero' }, { id: 'b', type: 'cards', items: [null, {}] }, { id: 'c', type: 'removed' }, { id: 'd', type: 'text', body: 'Fine' }]),

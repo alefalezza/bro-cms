@@ -79,7 +79,7 @@ async function compile(path: string, source: string): Promise<CompiledFile> {
     const skippedStyles: string[] = []
     // The published types omit `renderScript`, which Astro itself uses.
     const options: TransformOptions & { renderScript: boolean } = {
-      filename: `/${path}`, internalURL: 'astro/compiler-runtime', resultScopedSlot: true, renderScript: true, scopedStyleStrategy: 'attribute', sourcemap: false,
+      filename: `/${path}`, internalURL: 'astro/compiler-runtime', resultScopedSlot: true, renderScript: true, compact: 'jsx', scopedStyleStrategy: 'attribute', sourcemap: false,
       preprocessStyle: async (content, { lang }) => {
         if (!lang || lang === 'css') return { code: content }
         skippedStyles.push(lang)

@@ -1,8 +1,9 @@
+import manifest from '../../package.json?raw'
 import { describe, expect, it } from 'vitest'
 import { parseNavigation, parsePage, parseSiteDefinition } from '../../site/bro/astro/contract'
 import { parseBroConfig } from '../repositories/broConfig'
 import { redirectSupportFiles } from '../content/redirects'
-import { defaultOptions, planActivation, type ActivationOptions, type RepositorySnapshot } from './activationPlan'
+import { defaultOptions, planActivation, type ActivationOptions, type RepositorySnapshot, newSiteAstroVersion } from './activationPlan'
 
 const empty: RepositorySnapshot = {
   repository: { id: 1, nodeId: 'R_1', name: 'Mio.Sito', owner: 'owner', description: null, private: false, defaultBranch: 'trunk' },
@@ -140,4 +141,10 @@ describe('publishing workflow', () => {
     expect(result.content('.github/workflows/bro-deploy.yml')).toContain('- run: npm run build\n')
     expect(result.customBuild).toBe(true)
   })
+})
+
+it('creates new Sites with the Astro major version that renders the preview', () => {
+  const major = (version: string) => /\d+/.exec(version)![0]
+
+  expect(major(newSiteAstroVersion)).toBe(major(JSON.parse(manifest).dependencies.astro))
 })

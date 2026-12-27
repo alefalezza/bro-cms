@@ -23,6 +23,9 @@ export function createResult(address: string, params: Record<string, string | un
     },
     createAstro: (props: Record<string, unknown>, slots: Record<string, unknown> | null) => ({
       props, slots: createSlots(slots ?? {}), url, request, params, response, cookies, locals: {}, site: new URL(previewSite),
+      // A static build without a cache provider accepts these calls and does nothing.
+      logger: { info() {}, warn() {}, error() {}, debug() {} },
+      cache: { enabled: false, set() {}, tags: [], options: {}, invalidate: async () => {} },
       generator: 'Astro', clientAddress: '', isPrerendered: true, originPathname: address, routePattern: '/[...broPage]',
       currentLocale: undefined, preferredLocale: undefined, preferredLocaleList: [], redirect: () => new Response(null),
     }) as unknown as AstroGlobal,
