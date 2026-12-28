@@ -15,6 +15,12 @@
   --color-primary-text: #047857;
   --color-primary-text-hover: #065f46;
   --color-primary-hover: #34d399;
+  /* The five colors of the logo, for the presentation. */
+  --logo-green: var(--color-primary);
+  --logo-cyan: #06b6d4;
+  --logo-yellow: #fbbf24;
+  --logo-purple: #a855f7;
+  --logo-red: #f43f5e;
   /* Fields have no border: their background tells them apart from the page. */
   --color-field: #e9eef2;
   --color-field-hover: #e1e8ed;

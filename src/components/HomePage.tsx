@@ -1,6 +1,10 @@
-import { EyeOff, HeartHandshake, LayoutGrid, LogIn, PiggyBank, ShieldCheck, Sparkles } from 'lucide-react'
+import {
+  ArrowLeft, ArrowRight, CodeXml, EyeOff, FilePenLine, FolderGit2, HeartHandshake, History, Image, Languages, LayoutGrid, ListTree, LogIn, MonitorDown,
+  MonitorSmartphone, PiggyBank, Rocket, Save, SearchCheck, Server, ShieldCheck, Sparkles,
+} from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import symbol from '../assets/favicon.svg'
 import { guideUrl, repositoryUrl } from '../links'
 import { ConnectDialog } from './ConnectDialog'
 import { LoginForm } from './LoginForm'
@@ -26,9 +30,30 @@ const reasons = [
 ]
 
 const steps = [
-  { title: 'Connetti', text: 'Crei un token su GitHub, con nome e permessi già compilati, devi solo scegliere i repository da gestire.' },
+  { title: 'Connetti', text: 'Crei un token su GitHub, con nome e permessi già compilati, devi solo scegliere i repository da gestire. Attivi GitHub Pages nelle impostazioni del repository e sei pronto a pubblicare.' },
   { title: 'Modifica', text: <>Parti da un repository vuoto o dal tuo sito {astro}, dalla versione 5 in poi. Le modifiche restano nel tuo browser finché non decidi tu.</> },
-  { title: 'Pubblica', text: <>Un clic: GitHub costruisce il sito e lo mette online. <br />Attivi GitHub Pages nelle impostazioni del repository e sei pronto a pubblicare.</> },
+  { title: 'Pubblica', text: <>Un clic: GitHub costruisce il sito e lo mette online.</> },
+]
+
+const features = [
+  { Icon: FilePenLine, title: 'Pagine flessibili', text: 'Componi ogni pagina con le sezioni del tuo sito: le aggiungi, le sposti, le togli. Anche con sottopagine.' },
+  { Icon: MonitorSmartphone, title: 'Anteprima in tempo reale', text: 'Vedi la pagina mentre la scrivi, su computer e telefono. I componenti che richiedono la build appaiono come segnaposto.' },
+  { Icon: ListTree, title: 'Gestione dei menu', text: 'Crei menu a più livelli e riordini le voci trascinandole.' },
+  { Icon: Image, title: 'Immagini', text: 'Le carichi dal computer o scegli tra quelle già nel sito. Fino a 5 MB l’una.' },
+  { Icon: Languages, title: 'Multilingua', text: 'Pagine e menu per ogni lingua, con le traduzioni collegate tra loro.' },
+  { Icon: FolderGit2, title: 'Multisito', text: 'Un sito per repository: li gestisci tutti da un unico elenco.' },
+  { Icon: SearchCheck, title: 'SEO e GEO', text: 'Pagine HTML statiche, leggibili da motori di ricerca e AI. Se sposti una pagina pubblicata, il redirect si crea da solo.' },
+  { Icon: Save, title: 'Bozze al sicuro', text: 'Ogni modifica si salva nel browser mentre lavori. Se qualcuno ha cambiato la stessa pagina su GitHub, Bro ti avvisa prima di pubblicare.' },
+  { Icon: Rocket, title: 'Pubblicazione automatica', text: 'Premi Pubblica e GitHub costruisce il sito e lo mette online. Bro ti dice com’è andata.' },
+  { Icon: Server, title: 'GitHub Pages o FTP', text: 'Pubblichi su GitHub Pages o sul tuo hosting, via FTP o FTPS.' },
+  { Icon: History, title: 'Storia completa', text: 'Ogni pubblicazione è un commit: su GitHub vedi che cosa è cambiato e quando.' },
+  { Icon: ShieldCheck, title: 'Sicurezza di un sito statico', text: 'Online ci sono solo file: nessun database e nessun CMS da aggiornare sul server.' },
+  { Icon: EyeOff, title: 'Privacy completa', text: 'Nessun server di Bro, nessun cookie, nessuna statistica. Token e bozze restano nel tuo browser.' },
+  { Icon: MonitorDown, title: 'Installabile come app', text: 'Se il tuo browser lo permette, installi Bro come una normale applicazione (PWA). La guida si legge anche offline.' },
+  {
+    Icon: CodeXml, title: 'Codice aperto',
+    text: <>La licenza è open source: puoi modificare il codice o <a href={repositoryUrl} target="_blank" rel="noreferrer">contribuire allo sviluppo su GitHub</a>.</>,
+  },
 ]
 
 const audiences = [
@@ -97,14 +122,9 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
         </div>
       </div>
 
-      <section className="home-width">
-        <h2>Cinque buoni motivi</h2>
-        <div className="home-reasons">
-          {reasons.map(({ Icon, title, text }) => <div key={title}><Icon /><h3>{title}</h3><p>{text}</p></div>)}
-        </div>
-      </section>
+      <Reasons />
 
-      <section className="home-width">
+      <section className="home-width home-split">
         <h2>Tre passi e sei online</h2>
         <ol className="home-steps">
           {steps.map(({ title, text }) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
@@ -112,16 +132,25 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
       </section>
 
       <section className="home-width">
-        <h2>Va d’accordo con tutti</h2>
-        <div className="home-audiences">
-          {audiences.map(({ title, items }) => (
-            <div key={title}><h3>{title}</h3><ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
-          ))}
+        <h2>Che cosa sa fare</h2>
+        <ul className="home-features">
+          {features.map(({ Icon, title, text }) => <li key={title}><Icon /><h3>{title}</h3><p>{text}</p></li>)}
+        </ul>
+      </section>
+
+      <section className="home-dark">
+        <div className="home-width">
+          <h2>Va d’accordo con tutti</h2>
+          <div className="home-audiences">
+            {audiences.map(({ title, items }) => (
+              <div key={title}><h3>{title}</h3><ul>{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="home-end">
-        <h2>Pronto, bro?</h2>
+        <h2><img src={symbol} alt="" />Pronto, bro?</h2>
         <p>Il tuo sito ti aspetta.</p>
         {mainAction}
       </section>
@@ -132,6 +161,46 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
         </ConnectDialog>
       )}
     </main>
+  )
+}
+
+/** A row that scrolls sideways. The buttons move by one card and start again after the last; nothing moves by itself. */
+function Reasons() {
+  const list = useRef<HTMLUListElement>(null)
+  const lastMove = useRef({ target: 0, time: 0 })
+
+  const move = (direction: 1 | -1) => {
+    const row = list.current!
+    const cards = [...row.querySelectorAll('li')]
+    const last = cards[cards.length - 1]
+    const end = row.scrollWidth - row.clientWidth
+    /** Where the last card is completely in view. Browsers round positions, hence the 2 pixels here and below. */
+    const lastInView = last.offsetLeft + last.offsetWidth - row.offsetLeft - row.clientWidth - 2
+    const starts = cards.map((card) => Math.min(card.offsetLeft - cards[0].offsetLeft, end))
+    const positions = starts.slice(0, starts.findIndex((start) => start >= lastInView) + 1)
+
+    // During the animation of a previous click, continue from where it is going.
+    const { target, time } = lastMove.current
+    const current = Date.now() - time < 1000 ? target : row.scrollLeft
+    const next = direction === 1
+      ? positions.find((position) => position > current + 2) ?? 0
+      : positions.findLast((position) => position < current - 2) ?? positions[positions.length - 1]
+    lastMove.current = { target: next, time: Date.now() }
+    row.scrollLeft = next
+  }
+
+  return (
+    <section className="home-carousel">
+      <div className="home-width home-reasons-heading">
+        <h2>Cinque buoni motivi</h2>
+        <button type="button" className="btn-icon" aria-label="Motivo precedente" title="Motivo precedente" onClick={() => move(-1)}><ArrowLeft /></button>
+        <button type="button" className="btn-icon" aria-label="Motivo successivo" title="Motivo successivo" onClick={() => move(1)}><ArrowRight /></button>
+      </div>
+      {/* Focusable, so that the arrow keys scroll it. */}
+      <ul className="home-reasons" ref={list} tabIndex={0} aria-label="Cinque buoni motivi">
+        {reasons.map(({ Icon, title, text }) => <li key={title}><Icon /><h3>{title}</h3><p>{text}</p></li>)}
+      </ul>
+    </section>
   )
 }
 

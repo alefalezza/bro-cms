@@ -230,6 +230,50 @@ describe('presentation', () => {
     expect(new Set(astro.map(({ href, target }) => `${href} ${target}`))).toEqual(new Set(['https://astro.build/ _blank']))
   })
 
+  it('lists the features and leads to the code for contributions', () => {
+    localStorage.clear()
+    open()
+
+    for (const name of ['Pagine flessibili', 'Anteprima in tempo reale', 'Gestione dei menu', 'Immagini', 'Multilingua', 'Multisito', 'SEO e GEO', 'Bozze al sicuro', 'Pubblicazione automatica', 'GitHub Pages o FTP', 'Storia completa', 'Sicurezza di un sito statico', 'Privacy completa', 'Installabile come app', 'Codice aperto']) {
+      expect(screen.getByRole('heading', { level: 3, name })).toBeTruthy()
+    }
+    const code = screen.getByRole<HTMLAnchorElement>('link', { name: /contribuire/ })
+    expect([code.href, code.target]).toEqual(['https://github.com/alefalezza/bro-cms', '_blank'])
+  })
+
+  describe('row of reasons', () => {
+    /** jsdom has no layout: five cards 100 pixels wide, three and a part in view, so that the row ends at 170. */
+    function openRow() {
+      localStorage.clear()
+      open()
+      const row = screen.getByRole('list', { name: 'Cinque buoni motivi' })
+      Object.defineProperties(row, { scrollWidth: { value: 500 }, clientWidth: { value: 330 } })
+      within(row).getAllByRole('listitem').forEach((card, index) => Object.defineProperties(card, { offsetLeft: { value: index * 100 }, offsetWidth: { value: 100 } }))
+      return row
+    }
+    const select = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+    it('moves by one card in both directions and starts again after the last', async () => {
+      const row = openRow()
+      const positions: number[] = []
+      for (const name of ['Motivo successivo', 'Motivo successivo', 'Motivo successivo', 'Motivo precedente', 'Motivo precedente', 'Motivo precedente']) {
+        await select(name)
+        positions.push(row.scrollLeft)
+      }
+
+      expect(positions).toEqual([100, 170, 0, 170, 100, 0])
+    })
+
+    it('counts every click also while the row is still moving', async () => {
+      const row = openRow()
+      await select('Motivo successivo')
+      row.scrollLeft = 30
+      await select('Motivo successivo')
+
+      expect(row.scrollLeft).toBe(170)
+    })
+  })
+
   it('is never shown while a saved token is being checked', () => {
     validateGitHubToken.mockReturnValue(new Promise(() => undefined))
     open()
@@ -305,8 +349,11 @@ describe('address of the presentation', () => {
     open('/sites/owner/site')
     await userEvent.click(footer().getByRole('link', { name: 'Che cos’è Bro' }))
     await connect()
+    vi.mocked(window.scrollTo).mockClear()
     act(() => window.history.back())
-    await waitFor(() => expect(window.location.hash).toBe('#/sites/owner/site'))
+    // The address of the browser changes before the page knows it: a new page starts from the top.
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalled())
+    expect(window.location.hash).toBe('#/sites/owner/site')
     await act(async () => accept())
 
     expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()
