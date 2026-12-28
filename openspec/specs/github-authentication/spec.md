@@ -53,7 +53,7 @@ The system SHALL keep an authenticated token in browser storage until the User s
 
 #### Scenario: Logout with a failed Worker
 - **WHEN** the User logs out and the Worker does not respond
-- **THEN** the token is removed and the login form is shown
+- **THEN** the token is removed and the presentation of Bro is shown, with the connection dialog closed
 
 #### Scenario: Logout preserves unrelated browser data
 - **WHEN** the User logs out
@@ -73,3 +73,40 @@ Content drafts SHALL survive a token rejected by GitHub. Before an explicit logo
 #### Scenario: Logout with drafts
 - **WHEN** the User logs out while drafts exist
 - **THEN** the system asks for confirmation before deleting them
+
+### Requirement: Connection dialog
+The instructions to create a token and the field to submit it SHALL appear in a modal dialog, opened by buttons named "Connetti GitHub". The User SHALL be able to close it with a button or the Escape key. A click outside SHALL NOT close it. Closing SHALL discard the submitted text.
+
+#### Scenario: Dialog opened
+- **WHEN** the User selects "Connetti GitHub"
+- **THEN** the dialog opens with the instructions and the token field, and the page behind it cannot be used
+
+#### Scenario: Dialog closed
+- **WHEN** the User presses Escape or selects "Chiudi"
+- **THEN** the dialog closes and the keyboard focus returns to the button that opened it
+
+#### Scenario: Return from GitHub
+- **WHEN** the User creates the token in the other tab, returns, and clicks outside the dialog
+- **THEN** the dialog stays open
+
+#### Scenario: Telephone
+- **WHEN** the dialog opens in a window 320 pixels wide
+- **THEN** all its contents can be reached by scrolling only vertically
+
+### Requirement: Abandoned connection
+Closing the dialog while GitHub is checking the token SHALL abandon the connection.
+
+#### Scenario: Closed during the check
+- **WHEN** the User closes the dialog while the token is being checked, and GitHub then accepts it
+- **THEN** the User remains without a session and the token is not stored
+
+### Requirement: Request for a new token
+When GitHub rejects the saved token, the system SHALL open the dialog by itself with the reason. After the User closes it, a later opening SHALL NOT repeat that reason.
+
+#### Scenario: Token expired during use
+- **WHEN** GitHub rejects the token while a Site is open
+- **THEN** the dialog appears over the presentation and explains that the token has expired or is no longer valid
+
+#### Scenario: Dialog reopened
+- **WHEN** the User closes that dialog and selects "Connetti GitHub"
+- **THEN** the dialog opens without an error

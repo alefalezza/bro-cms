@@ -31,6 +31,6 @@ Start after `publish-user-guide` is archived: this change uses the address of th
 ## 5. Integration checks
 
 - [x] 5.1 Run the test suite, lint, and both builds, and validate the change with OpenSpec.
-- [ ] 5.2 In a browser, with only the keyboard: read the page, open and close the dialog with Escape, and check that the focus returns to the button. Connect with a real token from the button at the end of the page and check that the list of sites starts at the top. Repeat on a telephone.
+- [x] 5.2 In a browser, with only the keyboard: read the page, open and close the dialog with Escape, and check that the focus returns to the button. Connect with a real token from the button at the end of the page and check that the list of sites starts at the top. Repeat on a telephone.
 - [x] 5.3 In the network panel, check that opening and reading the page contacts only the server of Bro.
 - [x] 5.4 Run a complete code review with a sub-agent and resolve its findings.
