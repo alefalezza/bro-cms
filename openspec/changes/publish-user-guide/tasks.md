@@ -15,5 +15,5 @@
 
 - [x] 3.1 Describe the commands and the address of the guide in the README, and mention the website and its checks where `CONTEXT.md` or `AGENTS.md` need it.
 - [x] 3.2 Run tests, lint, and both builds, and validate the change with OpenSpec.
-- [ ] 3.3 Run a complete code review with a sub-agent and resolve its findings.
+- [x] 3.3 Run a complete code review with a sub-agent and resolve its findings.
 - [ ] 3.4 After the publication, open the guide from Bro online, reload a chapter, and search for a word.

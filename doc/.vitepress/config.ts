@@ -4,14 +4,20 @@ import { defineConfig } from 'vitepress'
 import { findBrokenLinks, githubSlug, websiteLink } from './links'
 
 const guide = join(import.meta.dirname, '..')
+/** Paths of all the files below a directory, with `/` also on Windows. */
+const filesIn = (directory: string) => readdirSync(directory, { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/'))
 /** The icon of Bro, included in the pages so that it has only one copy in the repository. */
 const icon = `data:image/svg+xml;base64,${readFileSync(join(guide, '../src/assets/favicon.svg')).toString('base64')}`
+
+// Any other file would be published without appearing among the chapters.
+const unexpected = filesIn(guide).filter((file) => /^(?!\.vitepress\/).*\.md$/.test(file) && !/^(\d+-[^/]+|README)\.md$/.test(file))
+if (unexpected.length > 0) throw new Error(`These files of the guide are not numbered chapters: ${unexpected.join(', ')}`)
 
 /** Every numbered file is a chapter, titled by its first heading. */
 const chapters = readdirSync(guide).filter((file) => /^\d+-.+\.md$/.test(file)).sort().map((file, index) => {
   const title = /^# (.+)$/m.exec(readFileSync(join(guide, file), 'utf8'))?.[1]
   if (!title) throw new Error(`${file} has no title`)
-  return { text: `${index + 1}. ${title}`, link: `/${file.replace(/\.md$/, '')}` }
+  return { text: `${index + 1}. ${title.replace(/[`*]/g, '')}`, link: `/${file.replace(/\.md$/, '')}` }
 })
 
 export default defineConfig({
@@ -28,6 +34,11 @@ export default defineConfig({
     anchor: { slugify: githubSlug },
     codeCopyButtonTitle: 'Copia il codice',
     config(md) {
+      // GitHub shows braces as text, while VitePress would read them as Vue code.
+      for (const kind of ['text', 'code_inline']) {
+        const render = md.renderer.rules[kind]!
+        md.renderer.rules[kind] = (...args) => render(...args).replaceAll('{{', '&#123;&#123;')
+      }
       md.core.ruler.push('website-links', ({ tokens }) => {
         for (const token of tokens.flatMap(({ children }) => children ?? [])) {
           const href = token.type === 'link_open' && token.attrGet('href')
@@ -38,8 +49,9 @@ export default defineConfig({
   },
   // VitePress checks only pages, not headings.
   buildEnd({ outDir, site }) {
-    const files = readdirSync(outDir).filter((file) => file.endsWith('.html'))
-    const broken = findBrokenLinks(new Map(files.map((file) => [file, readFileSync(join(outDir, file), 'utf8')])), site.base)
+    const files = filesIn(outDir)
+    const pages = files.filter((file) => file.endsWith('.html'))
+    const broken = findBrokenLinks(new Map(pages.map((file) => [file, readFileSync(join(outDir, file), 'utf8')])), new Set(files), site.base)
     if (broken.length > 0) throw new Error(`Broken links in the guide:\n${broken.map(({ page, href }) => `- ${page}: ${href}`).join('\n')}`)
   },
   themeConfig: {

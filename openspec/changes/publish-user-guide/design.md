@@ -87,7 +87,7 @@ allowBuilds:
 
 ### Checks
 
-The rules for links are in `doc/.vitepress/links.ts` and have their own tests. No test builds the guide: it would take several seconds and VitePress is not code of Bro. Instead, the `buildEnd` hook of the configuration reads the generated pages and fails when a link leads to a page or heading that does not exist. A broken link therefore stops the publication, like a failed test.
+The rules for links are in `doc/.vitepress/links.ts` and have their own tests. No test builds the guide: it would take several seconds and VitePress is not code of Bro. Instead, the `buildEnd` hook of the configuration reads the generated pages and fails when a link leads to a page or heading that does not exist. A broken link therefore stops the publication, like a failed test. So does a Markdown file that is neither `README.md` nor a numbered chapter, because it would be published without appearing in the list.
 
 ### Link in Bro
 
@@ -108,6 +108,7 @@ In a clean copy of the repository, with pnpm 12.31.0, Node.js 24, Vite 8.4.6, an
 ## Risks / Trade-offs
 
 - [VitePress 1 stays on Vite 5, which may stop receiving corrections] → Used only during the build, on files of this repository; the published guide is static.
-- [Vue syntax in a chapter, such as `{{ … }}` outside code, would be executed] → The guide does not contain any; inside code VitePress leaves it as text.
+- [Vue syntax in a chapter, such as `{{ … }}`, would be executed] → The configuration writes the braces as entities, so they appear as on GitHub, also in code within a sentence; VitePress already leaves blocks of code as text.
+- [A wrong address of the guide, opened directly, shows the page of GitHub Pages and not ours] → GitHub Pages uses only a `404.html` at the root. Accepted: links are checked, and Bro has no other pages.
 - [The guide and Bro have the same origin, so its scripts could read the token stored by Bro] → It contains only VitePress and files of this repository, and loads nothing from other servers.
 - [Installation downloads more packages] → About 100 MB more on the computer of a developer; the pnpm cache reduces it in the workflow.

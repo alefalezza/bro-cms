@@ -346,7 +346,8 @@ describe('Page preview', () => {
       await screen.findByLabelText(/Titolo della pagina/)
       expect(preview()).toBeNull()
       resizeWindow(1200)
-      expect(preview()).toBeTruthy()
+      // The editor starts to follow the window just after it appears.
+      await waitFor(() => expect(preview()).toBeTruthy())
       resizeWindow(1199)
       expect(preview()).toBeNull()
 
