@@ -11,7 +11,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "guide": "vitepress dev doc",
+    "guide:build": "vitepress build doc"
   },
   "dependencies": {
     "@astrojs/compiler": "^4.0.0",
@@ -42,6 +44,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.45.0",
     "vite": "^8.4.6",
+    "vitepress": "1.6.4",
     "vitest": "^5.0.0"
   }
 }

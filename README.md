@@ -4,7 +4,7 @@ This is a CMS for Bro-managed websites in GitHub repositories.
 
 > Bro recognizes configured sites, existing Astro sites that can adopt Bro, and empty repositories ready for initialization. Activation adds files only; see `openspec/specs/site-activation`.
 
-To use Bro on your own site, read the [user guide](doc/README.md) (in Italian).
+To use Bro on your own site, read the [user guide](https://alefalezza.github.io/bro-cms/documentation/) (in Italian). Its source is in [`doc/`](doc/README.md).
 
 ## Bro Repository Layout
 
@@ -57,6 +57,8 @@ pnpm dev
 | `pnpm lint` | ESLint |
 | `pnpm build` | Type check and production build in `dist/` |
 | `pnpm preview` | Serves the production build |
+| `pnpm guide` | The user guide, updated while you write it |
+| `pnpm guide:build` | Builds the guide in `dist/documentation/` and checks its links; run it after `pnpm build`, which empties `dist/` |
 | `pnpm add <package>` | Adds a dependency; `-D` for development only |
 
 Run tests, lint, and build before a commit; the workflow that publishes Bro runs them again. Commit `pnpm-lock.yaml` together with `package.json`, and do not use npm or Yarn here: they would create a second lockfile. The rules for contributions are in `AGENTS.md`, the terms and architecture in `CONTEXT.md`, and the specifications in `openspec/`.
@@ -65,9 +67,15 @@ This concerns only Bro. A site managed with Bro keeps its own package manager: w
 
 If `node_modules` was installed with npm, delete it once before `pnpm install`.
 
+## User guide
+
+The guide is written in Markdown in `doc/` and becomes a website with [VitePress](https://vitepress.dev), configured in `doc/.vitepress/`. To add a chapter, create a file with the next number, such as `13-title.md`, starting with a `#` heading, and add it to the index in `doc/README.md`. Use relative links between files, so that they also work on GitHub. A link to a chapter or heading that does not exist stops the build, and therefore the publication of Bro.
+
+`base` in `doc/.vitepress/config.ts` is the address of the guide: change it with a custom domain or another repository name. The **Guida** icon of Bro works only where both are published, not with `pnpm dev`.
+
 ## Publishing Bro
 
-After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and build, then publishes Bro to GitHub Pages, at <https://alefalezza.github.io/bro-cms/>. Enable it once in **Settings > Pages > Source: GitHub Actions**.
+After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and both builds, then publishes Bro to GitHub Pages, at <https://alefalezza.github.io/bro-cms/>, with the guide in `documentation/`. Enable it once in **Settings > Pages > Source: GitHub Actions**.
 
 ## Next steps
 

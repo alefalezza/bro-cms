@@ -1,0 +1,4 @@
+# pnpm stops when a dependency has an installation script that nobody has evaluated.
+# The one of esbuild, used by VitePress, only prepares a faster start.
+allowBuilds:
+  esbuild: false

@@ -127,6 +127,7 @@ Activation of Bro on an empty repository or an existing Astro project. It previe
 - FTP deployments delete only files uploaded by an earlier deployment of Bro, and never store or show the credentials.
 - Page creation asks for title, parent, and address, then opens the section editor.
 - Page deletion requires named confirmation, removes the Page from menus, and keeps nested items and subpages.
+- A change that Users see updates the guide in `doc/`, which is published with Bro. Its links must work on GitHub and on the website.
 - Presentation components do not access GitHub providers, canonical JSON, Worker adapters, or browser credential storage directly.
 - Tests target public Worker API, adapter ports, and observable UI behavior. Do not bind tests to component structure or provider internals.
 

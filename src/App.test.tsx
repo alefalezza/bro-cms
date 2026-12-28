@@ -74,6 +74,18 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+describe('link to the guide', () => {
+  it.each([['without a session', null], ['with a session', 'token']])('opens the guide published beside Bro in a new tab %s', async (_scenario, token) => {
+    localStorage.clear()
+    if (token) localStorage.setItem(githubTokenStorageKey, token)
+    open('/sites/owner/site/pages')
+    const link = await banner().findByRole<HTMLAnchorElement>('link', { name: 'Guida' })
+
+    expect(link.href).toBe(new URL('/bro-cms/documentation/', window.location.origin).href)
+    expect(link.target).toBe('_blank')
+  })
+})
+
 describe('GitHub session', () => {
   it('connects with a pasted token, ignoring surrounding spaces', async () => {
     localStorage.clear()

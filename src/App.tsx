@@ -67,6 +67,10 @@ function Shell() {
           <Link to="/" className="logo" aria-label="Bro CMS" dangerouslySetInnerHTML={{ __html: logo }} />
         </h1>
         <div className="site-identity" ref={setHeaderSlot} />
+        {/* Published with Bro, in a directory beside it. A new tab keeps the current screen. */}
+        <a href="documentation/" target="_blank" rel="noreferrer" className="btn-icon header-icon" aria-label="Guida" title="Guida">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8v.1" /></svg>
+        </a>
         {token && (
           <div className="user-info">
             {user && <><img src={user.avatar_url} alt="" className="avatar" /><span className="user-login" title={user.login}>{user.login}</span></>}
