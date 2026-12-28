@@ -13,6 +13,7 @@ import type { ContentView } from './content/contentView'
 import type { CmsClient, CmsClientOptions } from './worker/cmsClient'
 import type { VersionState } from './pwa/appVersion'
 import './test/dialog'
+import './test/patience'
 
 const { api, client, validateGitHubToken } = vi.hoisted(() => ({
   client: { options: {} as CmsClientOptions },

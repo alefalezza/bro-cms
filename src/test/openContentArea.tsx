@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from 
 import { ContentArea } from '../components/content/ContentArea'
 import type { CmsClient } from '../worker/cmsClient'
 import { createFakeSite } from './fakeSite'
+import './patience'
 
 /** jsdom has no `matchMedia`: this one understands only a minimum width. */
 const queries = new Set<() => void>()
