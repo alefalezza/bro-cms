@@ -31,6 +31,34 @@ In **Pubblicazione** a site can move from GitHub Pages to a hosting plan with FT
 
 Each deployment uploads only what changed and deletes only files that an earlier deployment uploaded, listed on the server in `.bro-deploy.json` and `.bro-deploy.2.json`. Do not delete those files: without them, old pages stay online. See `openspec/specs/site-deployment`.
 
+## Development
+
+Bro needs [Node.js](https://nodejs.org) 24 (24.15 or later) and [pnpm](https://pnpm.io/installation). The version of pnpm is declared in `packageManager` in `package.json`; a different installed version downloads and uses that one.
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` serves Bro at `http://localhost:5173`. There is no backend: sign in with a GitHub token, as described in the [user guide](doc/02-primo-accesso.md), and use a test repository, because **Pubblica** writes to it.
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Development server |
+| `pnpm test` | All tests, once |
+| `pnpm test src/App.test.tsx` | The tests of one file |
+| `pnpm exec vitest` | Tests that run again after each change |
+| `pnpm lint` | ESLint |
+| `pnpm build` | Type check and production build in `dist/` |
+| `pnpm preview` | Serves the production build |
+| `pnpm add <package>` | Adds a dependency; `-D` for development only |
+
+Run tests, lint, and build before a commit; the workflow that publishes Bro runs them again. Commit `pnpm-lock.yaml` together with `package.json`, and do not use npm or Yarn here: they would create a second lockfile. The rules for contributions are in `AGENTS.md`, the terms and architecture in `CONTEXT.md`, and the specifications in `openspec/`.
+
+This concerns only Bro. A site managed with Bro keeps its own package manager: when Bro generates the workflow of the site, it chooses the commands from the lockfile (npm, pnpm, Yarn, or Bun; npm if there is none).
+
+If `node_modules` was installed with npm, delete it once before `pnpm install`.
+
 ## Publishing Bro
 
 After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and build, then publishes Bro to GitHub Pages. Enable it once in **Settings > Pages > Source: GitHub Actions**.

@@ -4,6 +4,10 @@
 
 - MUST invoke GitHub APIs through the `@octokit/rest` SDK (Octokit). Do not use direct `fetch` calls to GitHub APIs or `raw.githubusercontent.com` URLs.
 
+## Package Manager
+
+- MUST use pnpm for dependencies and scripts of this repository. Do not use npm or Yarn, and do not add their lockfiles.
+
 ## Tests
 
 - MUST add or update tests for every behavior change and bug fix.

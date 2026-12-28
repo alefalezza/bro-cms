@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-  P[Push to master] --> I[npm ci] --> L[Lint] --> T[Tests] --> B[Type check and build] --> Q{master?} -- yes --> D[Publish to Pages]
+  P[Push to master] --> I[pnpm install] --> L[Lint] --> T[Tests] --> B[Type check and build] --> Q{master?} -- yes --> D[Publish to Pages]
   Q -- no --> E[End]
   M[Manual run] --> I
   L & T & B -- failure --> K[Published version unchanged]
