@@ -74,3 +74,7 @@ After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, a
 1. publish Bro on GitHub Pages for the first time (`openspec/changes/publish-bro`)
 
 Work left for later is listed under "Deferred" in `CONTEXT.md`.
+
+## License
+
+[MIT](LICENSE)
