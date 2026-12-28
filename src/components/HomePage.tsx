@@ -149,8 +149,17 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
         </div>
       </section>
 
+      <section className="home-width home-split">
+        <h2>La tua privacy ci sta a cuore</h2>
+        <div className="home-privacy">
+          <p>Così tanto che <strong>Bro non usa cookie</strong>. Hai capito bene: non ti tracciamo in nessun modo. Niente statistiche, niente pubblicità, nessun dato personale raccolto sul tuo conto.</p>
+          <p>Questo non vuol dire che non ci interessi sapere chi sei e che cosa pensi di Bro. Lo usi? Vorresti una nuova funzione? Hai scoperto un bug? <a href={`${repositoryUrl}/issues`} target="_blank" rel="noreferrer">Scrivici su GitHub</a>. Lì i messaggi sono pubblici: decidi tu che cosa raccontarci.</p>
+          <p><strong>Ci vediamo, bro!</strong></p>
+        </div>
+      </section>
+
       <section className="home-end">
-        <h2><img src={symbol} alt="" />Pronto, bro?</h2>
+        <h2>Sei pronto, bro? <img src={symbol} alt="" /></h2>
         <p>Il tuo sito ti aspetta.</p>
         {mainAction}
       </section>

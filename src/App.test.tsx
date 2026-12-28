@@ -156,7 +156,7 @@ describe('GitHub session', () => {
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
 
-    expect(await screen.findByRole('heading', { name: 'Pronto, bro?' }, { timeout: 2000 })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sei pronto, bro?' }, { timeout: 2000 })).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(confirm.mock.calls[0][0]).toContain('Potresti avere modifiche')
     expect(localStorage.getItem(githubTokenStorageKey)).toBeNull()
@@ -172,7 +172,7 @@ describe('GitHub session', () => {
 
     confirm.mockReturnValue(true)
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
-    expect(await screen.findByRole('heading', { name: 'Pronto, bro?' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sei pronto, bro?' })).toBeTruthy()
   })
 
   it('discards the text and the reason of the rejection when the dialog is closed', async () => {
@@ -197,7 +197,7 @@ describe('GitHub session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
     await act(async () => accept())
     expect(localStorage.getItem(githubTokenStorageKey)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Pronto, bro?' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Sei pronto, bro?' })).toBeTruthy()
 
     await connect()
     expect(await screen.findByRole('link', { name: /Il mio sito/ })).toBeTruthy()
@@ -207,7 +207,7 @@ describe('GitHub session', () => {
   it('does not ask for a token when the Worker reports a rejection after the logout', async () => {
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
-    await screen.findByRole('heading', { name: 'Pronto, bro?' })
+    await screen.findByRole('heading', { name: 'Sei pronto, bro?' })
     act(() => client.options.onUnauthorized?.())
 
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -239,6 +239,17 @@ describe('presentation', () => {
     }
     const code = screen.getByRole<HTMLAnchorElement>('link', { name: /contribuire/ })
     expect([code.href, code.target]).toEqual(['https://github.com/alefalezza/bro-cms', '_blank'])
+  })
+
+  it('promises privacy before the final invitation, and asks to write on GitHub', () => {
+    localStorage.clear()
+    open()
+
+    expect(screen.getAllByRole('heading', { level: 2 }).at(-2)!.textContent).toBe('La tua privacy ci sta a cuore')
+    expect(screen.getByText('Bro non usa cookie')).toBeTruthy()
+    expect(screen.getByText(/Niente statistiche, niente pubblicità, nessun dato personale/)).toBeTruthy()
+    const contact = screen.getByRole<HTMLAnchorElement>('link', { name: 'Scrivici su GitHub' })
+    expect([contact.href, contact.target]).toEqual(['https://github.com/alefalezza/bro-cms/issues', '_blank'])
   })
 
   describe('row of reasons', () => {
