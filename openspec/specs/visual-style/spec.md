@@ -55,7 +55,7 @@ Every button SHALL show an icon that represents its function, before its text wh
 - **THEN** the button shows the animated symbol in place of its icon
 
 ### Requirement: Separation of blocks
-Lists, forms, and groups inside a screen SHALL have no background, side borders, rounded corners, or shadow. Lines above and below SHALL separate them, with one line between two consecutive blocks and enough space between each line and the content. Colored notices, error messages, and the frame of the preview SHALL keep their own background and border.
+Lists, forms, and groups inside a screen SHALL have no background, side borders, rounded corners, or shadow. Lines above and below SHALL separate them, with one line between two consecutive blocks and enough space between each line and the content. Colored notices, error messages, and the frame of the preview SHALL keep their own background and border. The presentation of Bro is excluded: its blocks MAY have a background and rounded corners.
 
 #### Scenario: List of Pages
 - **WHEN** the User opens the list of Pages
@@ -72,6 +72,10 @@ Lists, forms, and groups inside a screen SHALL have no background, side borders,
 #### Scenario: Pointer on an item that opens
 - **WHEN** the pointer or the keyboard focus is on an item that opens another screen
 - **THEN** the item is highlighted
+
+#### Scenario: Presentation
+- **WHEN** a person opens the presentation of Bro
+- **THEN** its reasons appear on colored blocks and its features on white blocks
 
 ### Requirement: Fields
 Text fields and drop-down menus SHALL have no border and SHALL have a solid, light background, different from the one of the page and of the buttons. The focused field SHALL have a white background and a green outline. A field with a wrong value SHALL have a light red background and a red outline, also while the pointer rests on it; when it is focused, its background SHALL be white and its outline red.
