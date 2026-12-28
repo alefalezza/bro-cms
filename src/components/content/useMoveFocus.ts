@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 /**
  * Keeps keyboard focus on an item that changes position. Items need `data-item`
@@ -9,7 +9,9 @@ export function useMoveFocus<T extends HTMLElement>() {
   const container = useRef<T>(null)
   const target = useRef<{ item: string; operation: string } | string | null>(null)
 
-  useEffect(() => {
+  // Not `useEffect`: React can run the pending one of an earlier render after `focus` is called but before
+  // the new item is there, and the request would be lost.
+  useLayoutEffect(() => {
     if (!target.current) return
     const wanted = target.current
     if (typeof wanted === 'string') {
