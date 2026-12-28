@@ -8,7 +8,7 @@
       "label": "Testata",
       "fields": [
         { "name": "title", "label": "Titolo", "type": "text", "required": true },
-        { "name": "text", "label": "Sottotitolo", "type": "longtext" },
+        { "name": "text", "label": "Sottotitolo", "type": "markdown" },
         { "name": "image", "label": "Immagine", "type": "image" },
         { "name": "imageAlt", "label": "Descrizione dell'immagine", "type": "text" }
       ]
@@ -40,7 +40,7 @@
           "required": true,
           "fields": [
             { "name": "title", "label": "Titolo", "type": "text", "required": true },
-            { "name": "text", "label": "Testo", "type": "longtext" },
+            { "name": "text", "label": "Testo", "type": "markdown" },
             { "name": "link", "label": "Collegamento", "type": "link" }
           ]
         }
@@ -51,7 +51,7 @@
       "label": "Invito all'azione",
       "fields": [
         { "name": "title", "label": "Titolo", "type": "text", "required": true },
-        { "name": "text", "label": "Testo", "type": "longtext" },
+        { "name": "text", "label": "Testo", "type": "markdown" },
         { "name": "buttonLabel", "label": "Testo del pulsante", "type": "text", "required": true },
         { "name": "link", "label": "Collegamento", "type": "link", "required": true }
       ]

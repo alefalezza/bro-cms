@@ -131,6 +131,16 @@ describe('page renderer', () => {
     expect(notices).toEqual([])
   })
 
+  it('shows the formats in every long text of the installed sections', async () => {
+    const text = '**forte** e [link](/x/)'
+    const { html } = await render({ 'bro/pages/index.json': page('Home', [
+      { id: 'a', type: 'hero', title: 'A', text }, { id: 'b', type: 'text', body: text }, { id: 'c', type: 'text-image', body: text, image: '/images/b.png' },
+      { id: 'd', type: 'cards', items: [{ title: 'Uno', text }] }, { id: 'e', type: 'call-to-action', title: 'Vieni', text, buttonLabel: 'Ora', link: '/x/' },
+    ]) })
+
+    expect(html.match(/<p><strong>forte<\/strong> e <a href="\/x\/">link<\/a><\/p>/g)).toHaveLength(5)
+  })
+
   it('gives components the logger and the cache of a static build', async () => {
     const { html } = await render({ 'src/components/bro/text.astro': "---\nAstro.logger.info('a'); Astro.cache.set({ maxAge: 60 })\n---\n<i>Resta</i>", 'bro/pages/index.json': page('Home', [{ id: 'a', type: 'text', body: 'x' }]) })
 

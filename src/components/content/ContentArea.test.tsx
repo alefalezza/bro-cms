@@ -13,7 +13,7 @@ vi.mock('../../preview/previewClient', () => ({ createPreviewClient: (): Preview
 // jsdom has no layout, so sizes never change.
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
-import { goBack, openContentArea as open, publish, resizeWindow } from '../../test/openContentArea'
+import { findVisualEditor, goBack, openContentArea as open, pasteText, publish, resizeWindow } from '../../test/openContentArea'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
@@ -60,7 +60,7 @@ describe('Page editing', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Crea pagina' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi una sezione' }))
     await userEvent.selectOptions(screen.getByLabelText('Tipo di sezione'), 'Testo')
-    await userEvent.type(screen.getByRole('textbox', { name: /^Testo/ }), 'Ciao')
+    pasteText(await findVisualEditor(/^Testo/), 'Ciao')
     await publish()
 
     expect(JSON.parse(files['bro/pages/perche-noi.json'])).toMatchObject({
@@ -125,9 +125,11 @@ describe('Page editing', () => {
   it('marks a missing required value and prevents publishing', async () => {
     open('pages/chi-siamo', { [about]: page('Chi siamo', [{ id: 'a', type: 'text', body: 'x' }]) })
     await userEvent.click(await screen.findByRole('button', { name: /^Testo/, expanded: false }))
-    await userEvent.clear(screen.getByRole('textbox', { name: /^Testo/ }))
+    const editor = await findVisualEditor(/^Testo/)
+    fireEvent.keyDown(editor, { key: 'a', ctrlKey: true })
+    fireEvent.keyDown(editor, { key: 'Backspace' })
 
-    expect(screen.getByRole('textbox', { name: /^Testo/ }).getAttribute('aria-invalid')).toBe('true')
+    await waitFor(() => expect(editor.getAttribute('aria-invalid')).toBe('true'))
     await userEvent.click(screen.getByRole('link', { name: /Pubblicazione/ }))
     expect((await screen.findByRole<HTMLButtonElement>('button', { name: /^Pubblica / })).disabled).toBe(true)
   })
@@ -390,7 +392,7 @@ describe('Buttons', () => {
     open(path, files, 1200)
     await screen.findByRole('button', { name: expected, hidden: true })
     for (const closed of screen.queryAllByRole('button', { name: /^(Schede|Testo)/, expanded: false })) await userEvent.click(closed)
-    if (path === 'pages/chi-siamo') expect(screen.getByRole('button', { name: 'Grassetto' })).toBeTruthy()
+    if (path === 'pages/chi-siamo') expect(screen.getAllByRole('button', { name: 'Grassetto' })).toHaveLength(2)
     const buttons = screen.getAllByRole('button', { hidden: true })
 
     expect(buttons.filter((button) => !button.querySelector('svg'))).toEqual([])

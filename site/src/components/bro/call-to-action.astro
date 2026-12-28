@@ -1,11 +1,12 @@
 ---
 import { siteUrl } from '../../../bro/astro/content'
+import { renderMarkdown } from '../../../bro/astro/markdown'
 
 const { title, text, buttonLabel, link } = Astro.props
 ---
 <section class="bro-call-to-action">
   <h2>{title}</h2>
-  {text && <p>{text}</p>}
+  {text && <div set:html={renderMarkdown(text)} />}
   <a href={siteUrl(link)}>{buttonLabel}</a>
 </section>
 

@@ -156,8 +156,8 @@ Salva entrambi i file nello stesso commit, poi riapri il sito in Bro.
 | `type` | Campo in Bro |
 | --- | --- |
 | `text` | Una riga di testo. |
-| `longtext` | Più righe di testo. |
-| `markdown` | Testo ricco. |
+| `longtext` | Più righe di testo semplice, senza formati. |
+| `markdown` | Testo ricco, con l'editor visuale. |
 | `image` | Scelta e caricamento di un'immagine. |
 | `link` | Collegamento. |
 | `boolean` | Casella da spuntare. |
@@ -181,6 +181,19 @@ const { body, image, imageAlt = '', link } = Astro.props
 {image && <img src={siteUrl(image)} alt={imageAlt} />}
 {link && <a href={siteUrl(link)}>Scopri di più</a>}
 ```
+
+### Attivare il testo ricco in un sito già esistente
+
+Bro non modifica `bro/sections.json` e i componenti di un sito già attivato. Se lì **Testata**, **Schede** e **Invito all'azione** hanno ancora un campo di testo semplice, servono due modifiche nello stesso commit:
+
+1. In `bro/sections.json` cambia `longtext` in `markdown` per il campo `text` di quelle sezioni.
+2. Nei componenti `hero.astro`, `cards.astro` e `call-to-action.astro` importa `renderMarkdown` e sostituisci il paragrafo del testo. In `cards.astro` il valore è `item.text`:
+
+```astro
+{text && <div set:html={renderMarkdown(text)} />}
+```
+
+Se fai solo la prima, il sito mostra i simboli del Markdown.
 
 ## Layout e aree
 

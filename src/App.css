@@ -69,7 +69,7 @@
 /* The transparent border appears only in forced-colors mode, where browsers draw it. */
 .input { width:100%; padding:.65rem .85rem; border:1px solid transparent; border-radius:8px; font:inherit; background-color:var(--color-field); color:var(--color-text); transition:background-color .15s; }
 .input::placeholder { color:var(--color-text-secondary); opacity:1; }
-.input:hover:enabled { background-color:var(--color-field-hover); }
+.input:hover:enabled, .rich-text:hover { background-color:var(--color-field-hover); }
 .input[aria-invalid="true"], .input[aria-invalid="true"]:hover { background-color:var(--color-field-invalid); box-shadow:inset 0 0 0 1px var(--color-danger); }
 .input:focus, .input:focus:hover { background-color:var(--color-surface); outline:2px solid var(--color-primary-text); outline-offset:-1px; box-shadow:none; }
 .input[aria-invalid="true"]:focus { outline-color:var(--color-danger); }
@@ -91,7 +91,7 @@
 :is(.header-icon, .section-toggle):hover:not(:disabled) { background:var(--color-primary-soft); }
 .btn-primary:not(:disabled), .btn-tool[aria-pressed="true"], .btn-tool[aria-pressed="true"]:hover { background:var(--color-primary); }
 .btn-primary:hover:not(:disabled) { background:var(--color-primary-hover); }
-:is(.btn-primary, .btn-secondary, .btn-danger, .btn-tool):disabled { opacity:.55; cursor:not-allowed; }
+:is(.btn-primary, .btn-secondary, .btn-danger, .btn-tool):is(:disabled, [aria-disabled="true"]) { opacity:.55; cursor:not-allowed; }
 a.btn-primary { color:var(--color-text); }
 a:is(.btn-primary, .btn-icon):hover { color:var(--color-text); text-decoration:none; }
 .btn-icon:disabled { opacity:.35; cursor:not-allowed; }
@@ -189,9 +189,11 @@ h4 { font-size:1rem; }
 .form label .secondary, .field .secondary { font-weight:400; }
 .checkbox { display:flex; align-items:center; gap:.5rem; font-weight:500; }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
-/* As tall as its text, from five lines, or twelve with the formatting buttons. Browsers without `field-sizing` use `rows`. */
+/* As tall as its text, from five lines, or eight with the formatting buttons. Browsers without `field-sizing` use `rows`. */
 textarea.input { --lines:5; display:block; min-height:calc(var(--lines) * 1lh + 1.3rem + 2px); field-sizing:content; resize:vertical; }
-.toolbar + textarea.input { --lines:12; }
+.toolbar-area + textarea.input, .rich-text { --lines:8; }
+/* Shorter texts, and many of them. */
+.list-item :is(.toolbar-area + textarea.input, .rich-text) { --lines:4; }
 .field-problem { color:#a40e26; font-size:.875rem; font-weight:400; }
 .notice { padding:.75rem 1rem; background:#fff8e1; border:1px solid #ffe08a; border-radius:6px; }
 .header-icon { flex:none; }
@@ -216,7 +218,35 @@ div.add-section { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; }
 .list-item-actions { display:flex; align-items:center; gap:.4rem; margin-bottom:.5rem; }
 .list-item-actions .secondary { flex:1; }
 /* Stays in view while the User writes a long text, and also covers the outline of the field. */
-.toolbar { position:sticky; top:0; z-index:1; display:flex; flex-wrap:wrap; gap:.25rem; margin-inline:-2px; padding:.35rem 2px; background:var(--color-bg); }
+.toolbar-area { position:sticky; top:0; z-index:1; margin-inline:-2px; padding:.35rem 2px; background:var(--color-bg); }
+.toolbar { display:flex; flex-wrap:wrap; gap:.25rem; }
+/* As tall as the ones with a text. */
+.toolbar .btn-tool > svg { height:1lh; }
+.link-form { display:grid; gap:.5rem; padding-block:.5rem .25rem; }
+/* The visual editor: like a long text field, but showing the formats. */
+.rich-text { min-height:calc(var(--lines) * 1lh + 1.3rem + 2px); font-weight:400; white-space:break-spaces; overflow-wrap:break-word; }
+.rich-text > :first-child { margin-top:0; }
+.rich-text > :last-child { margin-bottom:0; }
+.rich-text :is(p, ul, ol, blockquote, pre, table) { margin:0 0 .75rem; }
+.rich-text :is(h1, h2, h3, h4, h5, h6) { margin:1.25rem 0 .5rem; line-height:1.3; }
+.rich-text h1 { font-size:1.7rem; }
+.rich-text h2 { font-size:1.4rem; }
+.rich-text h3 { font-size:1.15rem; }
+.rich-text :is(ul, ol) { padding-left:1.5rem; }
+.rich-text li > p { margin-bottom:.25rem; }
+.rich-text blockquote { padding-left:1rem; border-left:3px solid var(--color-primary); color:var(--color-text-secondary); }
+.rich-text a { text-decoration:underline; cursor:text; }
+.rich-text table { border-collapse:collapse; max-width:100%; }
+.rich-text :is(th, td) { padding:.35rem .6rem; border:1px solid var(--color-border); vertical-align:top; }
+.rich-text :is(th, td) > p { margin:0; }
+.rich-text .selectedCell { background:var(--color-primary); }
+.rich-text :is(pre, code) { background:var(--color-surface-alt); border-radius:4px; font-size:.9em; }
+.rich-text pre { padding:.6rem .8rem; white-space:pre-wrap; }
+.rich-text hr { margin:1rem 0; border:0; border-top:1px solid var(--color-text-secondary); }
+.rich-text li[data-item-type="task"] { list-style:"☐ "; }
+.rich-text li[data-item-type="task"][data-checked="true"] { list-style:"☑ "; }
+.rich-text-image { padding:.1rem .4rem; border:1px dashed var(--color-text-secondary); border-radius:4px; font-size:.875rem; }
+.ProseMirror-selectednode { outline:2px solid var(--color-primary-text); }
 .image-input { display:flex; flex-wrap:wrap; gap:1rem; }
 .image-input > .form { flex:1; min-width:14rem; }
 .thumbnail { width:7rem; height:7rem; object-fit:contain; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface-alt); }

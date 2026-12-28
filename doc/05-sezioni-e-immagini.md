@@ -27,9 +27,31 @@ Nelle **Schede**, **Aggiungi a Schede** crea un nuovo riquadro; **Sposta su**, *
 
 ## Formattare il testo
 
-Il testo ricco è disponibile nel campo **Testo** delle sezioni **Testo** e **Testo con immagine**. Ha i pulsanti **Grassetto**, **Corsivo**, **Titolo**, **Elenco** e **Collegamento**. Seleziona il testo e premi il pulsante. Negli altri campi i simboli di formattazione compaiono così come li scrivi.
+I campi **Testo** di tutte le sezioni e il **Sottotitolo** della Testata mostrano il testo già formattato, come un programma di scrittura. Seleziona le parole e premi un pulsante:
 
-Il testo usa il formato **Markdown**:
+| Pulsante | A cosa serve |
+| --- | --- |
+| **Grassetto**, **Corsivo** | Mettono in evidenza le parole. Da tastiera: Ctrl+B e Ctrl+I. |
+| **Titolo**, **Sottotitolo** | Dividono il testo in parti. |
+| **Elenco**, **Elenco numerato** | Trasformano ogni paragrafo in un punto. |
+| **Riduci rientro**, **Aumenta rientro** | Mettono un punto di un elenco dentro quello precedente, o lo riportano fuori. |
+| **Citazione** | Riporta le parole di qualcun altro. |
+| **Collegamento** | Chiede l'indirizzo e suggerisce le pagine del sito. |
+| **Annulla**, **Ripeti** | Tornano indietro o avanti di un passo. Da tastiera: Ctrl+Z e Ctrl+Y. |
+
+Il nome di un pulsante compare quando ci passi sopra con il puntatore. Un pulsante acceso indica il formato del testo in cui ti trovi: premilo di nuovo per toglierlo. Un pulsante sbiadito non si può usare in quel punto. Su Mac usa Cmd al posto di Ctrl.
+
+- **Nuovo paragrafo:** premi Invio. Per andare solo a capo, premi Maiusc+Invio.
+- **Punto dentro un altro punto:** in un elenco premi **Aumenta rientro**. **Riduci rientro** lo riporta indietro.
+- **Modificare un collegamento:** metti il cursore sulle parole e premi **Collegamento**. Lì trovi anche **Togli collegamento**.
+
+Puoi incollare un testo da Word o da un sito: restano titoli, grassetti, corsivi, elenchi, citazioni, collegamenti e tabelle. Colori, caratteri e immagini vengono tolti. Per le immagini usa una sezione apposita.
+
+Negli altri campi, come i titoli, il testo non ha formati: i simboli compaiono così come li scrivi. Se nel tuo sito mancano i pulsanti anche nelle **Schede**, chiedi allo sviluppatore di [attivarli](10-personalizzare.md#attivare-il-testo-ricco-in-un-sito-già-esistente).
+
+### Scrivere in Markdown
+
+Bro salva questi testi in **Markdown**, un formato con pochi simboli. Se lo conosci, premi **Markdown** per scriverlo direttamente, e premilo di nuovo per tornare indietro:
 
 ```markdown
 ## Un titolo
@@ -43,6 +65,8 @@ Un paragrafo con una parola in **grassetto** e una in *corsivo*.
 ```
 
 Per iniziare un nuovo paragrafo lascia una riga vuota.
+
+Alcuni testi, come quelli con HTML scritto da uno sviluppatore, si aprono sempre così: l'editor visuale non potrebbe conservarli.
 
 ## Collegamenti
 

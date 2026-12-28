@@ -69,7 +69,8 @@ function Field({ field, value, problems, path, onChange }: FieldProps) {
   }
   return (
     <div className="field">
-      <label htmlFor={id}>{field.label}{field.required && <span className="secondary"> (obbligatorio)</span>}</label>
+      {/* The visual editor is not a form control: the browser does not lead there from the label. */}
+      <label htmlFor={id} id={`${id}-label`} onClick={() => document.getElementById(id)?.focus()}>{field.label}{field.required && <span className="secondary"> (obbligatorio)</span>}</label>
       <TextualInput field={field} value={typeof value === 'string' ? value : ''} input={input} onChange={onChange} />
       {problem && <span className="field-problem" id={`${id}-problem`}>{problemText[problem.code]}</span>}
     </div>
@@ -98,7 +99,7 @@ function TextualInput({ field, value, input, onChange }: TextualInputProps) {
 }
 
 /** Free address with the pages of the site as suggestions. */
-export function AddressInput({ input, value, onChange }: { input: Partial<InputProps> & { 'aria-label'?: string }; value: string; onChange(value: string): void }) {
+export function AddressInput({ input, value, onChange }: { input: Partial<InputProps> & { 'aria-label'?: string; autoFocus?: boolean }; value: string; onChange(value: string): void }) {
   const { view } = useContent()
   const listId = useId()
   return (

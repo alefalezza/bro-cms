@@ -1,5 +1,6 @@
 ---
 import { siteUrl } from '../../../bro/astro/content'
+import { renderMarkdown } from '../../../bro/astro/markdown'
 
 interface Card { title: string; text?: string; link?: string }
 const { title, items = [] } = Astro.props as { title?: string; items?: Card[] }
@@ -10,7 +11,7 @@ const { title, items = [] } = Astro.props as { title?: string; items?: Card[] }
     {items.map((item) => (
       <li>
         <h3>{item.link ? <a href={siteUrl(item.link)}>{item.title}</a> : item.title}</h3>
-        {item.text && <p>{item.text}</p>}
+        {item.text && <div set:html={renderMarkdown(item.text)} />}
       </li>
     ))}
   </ul>

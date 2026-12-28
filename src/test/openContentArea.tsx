@@ -1,9 +1,13 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from 'react-router-dom'
 import { ContentArea } from '../components/content/ContentArea'
 import type { CmsClient } from '../worker/cmsClient'
 import { createFakeSite } from './fakeSite'
+import './layout'
+// Large: loaded here, and not while a test waits for the visual editor.
+import '../components/content/VisualEditor'
+import '../richText/preservation'
 import './patience'
 
 /** jsdom has no `matchMedia`: this one understands only a minimum width. */
@@ -51,6 +55,20 @@ export function openContentArea(path: string, files: Record<string, string> = {}
     </MemoryRouter>,
   )
   return { ...site, api }
+}
+
+/** The field of a formatted text, once its editor has been loaded. */
+export async function findVisualEditor(name: RegExp) {
+  return waitFor(() => {
+    const element = screen.getByRole('textbox', { name })
+    if (element.getAttribute('contenteditable') !== 'true') throw new Error('The visual editor is not ready')
+    return element
+  })
+}
+
+/** Writes at the cursor. jsdom cannot type in an editable element, but can paste. */
+export function pasteText(element: HTMLElement, text: string) {
+  fireEvent.paste(element, { clipboardData: { getData: (type: string) => (type === 'text/plain' ? text : ''), files: [], items: [], types: ['text/plain'] } })
 }
 
 export async function publish() {

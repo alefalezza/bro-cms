@@ -1,11 +1,12 @@
 ---
 import { siteUrl } from '../../../bro/astro/content'
+import { renderMarkdown } from '../../../bro/astro/markdown'
 
 const { title, text, image, imageAlt = '' } = Astro.props
 ---
 <section class="bro-hero">
   <h1>{title}</h1>
-  {text && <p>{text}</p>}
+  {text && <div set:html={renderMarkdown(text)} />}
   {image && <img src={siteUrl(image)} alt={imageAlt} />}
 </section>
 
