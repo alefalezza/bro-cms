@@ -73,7 +73,8 @@ describe('GitHub authentication', () => {
         deleteDatabase: async (name) => { deletedDatabases.push(name) },
       },
       caches: {
-        keys: async () => ['bro_cache', 'other-cache'],
+        // The second is the offline copy of Bro, which has no data of the User.
+        keys: async () => ['bro_cache', 'bro-app-precache-v2-https://example.com/', 'other-cache'],
         delete: async (name) => { deletedCaches.push(name); return true },
       },
       worker,

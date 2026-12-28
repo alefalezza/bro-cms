@@ -13,7 +13,8 @@
     "test": "vitest run",
     "preview": "vite preview",
     "guide": "vitepress dev doc",
-    "guide:build": "vitepress build doc"
+    "guide:build": "vitepress build doc",
+    "pwa:build": "node pwa/build.ts"
   },
   "dependencies": {
     "@astrojs/compiler": "^4.0.0",
@@ -47,6 +48,7 @@
     "typescript-eslint": "^8.45.0",
     "vite": "^8.4.6",
     "vitepress": "1.6.4",
-    "vitest": "^5.0.0"
+    "vitest": "^5.0.0",
+    "workbox-build": "^7.4.1"
   }
 }

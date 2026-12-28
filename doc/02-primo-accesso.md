@@ -42,6 +42,25 @@ Il token resta in questo browser finché non esci. Chi può usare il tuo browser
 
 **Attenzione:** **Esci** elimina anche le modifiche non pubblicate. Bro ti avvisa prima.
 
+## Installare Bro
+
+Bro si usa dal browser, ma puoi anche installarlo come un programma: avrà la sua icona e la sua finestra, guida compresa.
+
+- **Computer, con Chrome o Edge:** premi l'icona di installazione nella barra degli indirizzi, oppure cerca **Installa** nel menu del browser.
+- **Mac, con Safari:** scegli **File > Aggiungi al Dock**.
+- **Android, con Chrome:** apri il menu con i tre puntini e scegli **Aggiungi a schermata Home** o **Installa app**.
+- **iPhone e iPad:** in Safari premi **Condividi**, poi **Aggiungi alla schermata Home**.
+
+Su iPhone, iPad e Mac con Safari l'applicazione installata non vede i dati di Safari: devi inserire di nuovo il token, e le modifiche non pubblicate in Safari restano lì.
+
+### Senza connessione
+
+Dopo la prima visita Bro e questa guida si aprono anche senza connessione, compresi i capitoli mai letti e la ricerca. Per aprire e modificare i siti serve invece la connessione, perché stanno su GitHub.
+
+### Nuove versioni
+
+Quando c'è una nuova versione, in alto compare **È pronta una nuova versione di Bro**. Premi **Aggiorna** quando ti è comodo: le modifiche salvate nel browser restano. Se hai altre finestre di Bro aperte, ognuna ti chiede di premere **Ricarica**.
+
 ## Aggiungere un sito più tardi
 
 Il token vale solo per i repository scelti. Per un sito nuovo, apri il token nelle [impostazioni di GitHub](https://github.com/settings/personal-access-tokens), aggiungi il repository e premi **Aggiorna** nella schermata **I tuoi siti**.

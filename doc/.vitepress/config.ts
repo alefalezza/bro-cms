@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { defineConfig } from 'vitepress'
 import { findBrokenLinks, githubSlug, websiteLink } from './links'
 
+/** Address of Bro on GitHub Pages: change it with a custom domain or another repository name. */
+const bro = '/bro-cms/'
 const guide = join(import.meta.dirname, '..')
 /** Paths of all the files below a directory, with `/` also on Windows. */
 const filesIn = (directory: string) => readdirSync(directory, { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/'))
@@ -24,12 +26,16 @@ export default defineConfig({
   lang: 'it',
   title: 'Guida a Bro',
   description: 'Come gestire con Bro i contenuti di un sito: pagine, menu, redirect, lingue e pubblicazione.',
-  // Address of the guide on GitHub Pages: change it with a custom domain or another repository name.
-  base: '/bro-cms/documentation/',
+  base: `${bro}documentation/`,
   // Inside the build of Bro, which has to run first because it empties `dist`.
   outDir: '../dist/documentation',
   rewrites: { 'README.md': 'index.md' },
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: icon }]],
+  // The guide belongs to the application of Bro and shares its offline copy. This runs only during the build.
+  transformHead: () => [
+    ['link', { rel: 'manifest', href: `${bro}manifest.webmanifest` }],
+    ['script', {}, `addEventListener('load', () => navigator.serviceWorker?.register('${bro}sw.js').catch(() => {}))`],
+  ],
   markdown: {
     anchor: { slugify: githubSlug },
     codeCopyButtonTitle: 'Copia il codice',

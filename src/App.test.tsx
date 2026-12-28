@@ -11,6 +11,7 @@ import type { Site } from './repositories/repositorySelection'
 import type { ActivationPreview } from './activation/siteActivation'
 import type { ContentView } from './content/contentView'
 import type { CmsClient, CmsClientOptions } from './worker/cmsClient'
+import type { VersionState } from './pwa/appVersion'
 import './test/dialog'
 
 const { api, client, validateGitHubToken } = vi.hoisted(() => ({
@@ -54,6 +55,8 @@ const preview: ActivationPreview = {
 }
 const empty: Site = { ...repository, status: 'ready-to-initialize' }
 
+/** The main heading of the presentation, whatever its words. */
+const presentation = { level: 1, name: /^Il CMS/ }
 const footer = () => within(screen.getByRole('contentinfo'))
 const banner = () => within(screen.getByRole('banner'))
 
@@ -215,7 +218,7 @@ describe('presentation', () => {
     localStorage.clear()
     open()
 
-    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
+    expect(screen.getByRole('heading', presentation)).toBeTruthy()
     expect(screen.queryByLabelText('Token GitHub')).toBeNull()
     const links = ['Leggi la guida', 'licenza MIT'].map((name) => screen.getByRole<HTMLAnchorElement>('link', { name }))
     expect(links.map(({ href, target }) => [href, target])).toEqual([
@@ -230,7 +233,7 @@ describe('presentation', () => {
     validateGitHubToken.mockReturnValue(new Promise(() => undefined))
     open()
 
-    expect(screen.queryByRole('heading', { name: /non un canone/ })).toBeNull()
+    expect(screen.queryByRole('heading', presentation)).toBeNull()
   })
 
   it('opens the address of a site after the connection', async () => {
@@ -246,7 +249,7 @@ describe('presentation', () => {
     validateGitHubToken.mockRejectedValue(new CmsError('unavailable'))
     open('/about')
 
-    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
+    expect(screen.getByRole('heading', presentation)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Connetti GitHub' })).toBeNull()
     api.setToken.mockResolvedValue(undefined)
     await userEvent.click(screen.getAllByRole('link', { name: 'Vai ai tuoi siti' })[0])
@@ -309,15 +312,32 @@ describe('address of the presentation', () => {
   })
 })
 
+describe('new version of Bro', () => {
+  it.each([['ready', 'Aggiorna'], ['replaced', 'Ricarica']] as const)('offers it when it is %s and applies it only on request', async (state, name) => {
+    const version = { apply: vi.fn<() => void>(), stop: () => {} }
+    let report!: (state: VersionState) => void
+    const watchVersion = (onChange: typeof report) => { report = onChange; return version }
+    localStorage.clear()
+    window.history.replaceState({}, '', '/bro-cms/#/')
+    render(<StrictMode><App watchVersion={watchVersion} /></StrictMode>)
+    expect(screen.queryByRole('button', { name })).toBeNull()
+
+    act(() => report(state))
+    expect(version.apply).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('status')).getByRole('button', { name }))
+    expect(version.apply).toHaveBeenCalledOnce()
+  })
+})
+
 describe('footer', () => {
   it.each([
-    ['without a session', '/', () => localStorage.clear(), /non un canone/],
-    ['in the list of sites', '/', () => {}, 'I tuoi siti'],
-    ['in a site', '/sites/owner/site', () => {}, 'Pagine'],
+    ['without a session', '/', () => localStorage.clear(), presentation],
+    ['in the list of sites', '/', () => {}, { name: 'I tuoi siti' }],
+    ['in a site', '/sites/owner/site', () => {}, { name: 'Pagine' }],
   ])('links the presentation, the guide, and the code %s', async (_scenario, path, prepare, heading) => {
     prepare()
     open(path)
-    await screen.findByRole('heading', { name: heading })
+    await screen.findByRole('heading', heading)
 
     const links = footer().getAllByRole<HTMLAnchorElement>('link')
     expect(links.map(({ textContent, href, target }) => [textContent, href, target])).toEqual([
@@ -333,7 +353,7 @@ describe('footer', () => {
     await screen.findByRole('alert')
     await userEvent.click(footer().getByRole('link', { name: 'Che cos’è Bro' }))
 
-    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
+    expect(screen.getByRole('heading', presentation)).toBeTruthy()
   })
 })
 

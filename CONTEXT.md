@@ -41,6 +41,10 @@ The Worker owns application coordination, unpublished Page/Menu/Redirect changes
 
 Dedicated Workers cannot access Web Storage. A narrow main-thread credential bridge owns PAT storage in `localStorage`. It passes session material to the Worker only in memory. IndexedDB cache records must never contain tokens.
 
+### Installable Application
+
+Bro and its guide are one progressive web app, specified in `openspec/specs/installable-application`. The offline copy contains only the public files of a publication: never the token, answers of GitHub, or contents of Sites. For this reason logout keeps it, and its name does not start with `bro_`.
+
 ### GitHub Authority And Cache
 
 GitHub is authoritative for repository access, content, branches, and commits. Browser storage holds only unpublished work, not a local repository.

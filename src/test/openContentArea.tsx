@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from 'react-router-dom'
 import { ContentArea } from '../components/content/ContentArea'
@@ -54,6 +54,12 @@ export function openContentArea(path: string, files: Record<string, string> = {}
 
 export async function publish() {
   await userEvent.click(screen.getByRole('link', { name: /Pubblicazione/ }))
-  await userEvent.click(await screen.findByRole('button', { name: /^Pubblica / }))
+  // Disabled until the last edit is saved in the browser.
+  const button = await waitFor(() => {
+    const found = screen.getByRole<HTMLButtonElement>('button', { name: /^Pubblica / })
+    if (found.disabled) throw new Error('The last edit is not saved yet')
+    return found
+  })
+  await userEvent.click(button)
   await screen.findByText('Non ci sono modifiche da pubblicare.')
 }

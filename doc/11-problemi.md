@@ -48,6 +48,15 @@
 | Manca una parte della pagina. | Alcuni componenti si vedono solo nel sito pubblicato: Bro li elenca sopra l'anteprima. |
 | "L'anteprima non riesce a mostrare questa pagina." | Le modifiche sono comunque salvate. Controlla il componente indicato nel messaggio, poi **Riprova**. |
 
+## Applicazione e nuove versioni
+
+| Problema | Soluzione |
+| --- | --- |
+| Bro non si aggiorna. | Chiudi tutte le finestre di Bro e della guida, poi riaprilo. Se non basta, ricarica la pagina quando la connessione è stabile. |
+| "Bro è stato aggiornato: ricarica questa finestra." | Di solito hai premuto **Aggiorna** in un'altra finestra. Premi **Ricarica** appena puoi: fino ad allora l'anteprima potrebbe non aprirsi. |
+| Senza connessione Bro non si apre. | Aprilo una volta con la connessione e aspetta qualche secondo, perché scarichi i suoi file. La navigazione privata può impedirlo. |
+| L'applicazione installata con Safari, su iPhone, iPad o Mac, chiede di nuovo il token. | È normale: non vede i dati di Safari. [Inserisci il token](02-primo-accesso.md#crea-il-token). |
+
 ---
 
 Avanti: [Un sito in più lingue](12-lingue.md)

@@ -8,6 +8,7 @@ import { HomePage } from './components/HomePage'
 import { Loader } from './components/Loader'
 import { SiteList } from './components/SiteList'
 import { SitePage } from './components/SitePage'
+import { UpdateNotice, type WatchVersion } from './components/UpdateNotice'
 import { useGitHubAuth } from './hooks/useGitHubAuth'
 import { guideUrl } from './links'
 import { createCmsClient, type CmsClient } from './worker/cmsClient'
@@ -34,7 +35,7 @@ function Session({ api, token, headerSlot }: { api: CmsClient; token: string; he
   )
 }
 
-function Shell() {
+function Shell({ watchVersion }: AppProps) {
   const { token, user, login, logout, expireSession, sessionExpired } = useGitHubAuth()
   /** Where the site page shows which Site is open. */
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
@@ -85,6 +86,7 @@ function Shell() {
           </div>
         )}
       </header>
+      {watchVersion && <UpdateNotice watchVersion={watchVersion} />}
       {/* The key starts the page again when a session begins or ends, but not when a late answer reports an expired one. */}
       {token && !isAbout
         ? <Session api={api} token={token} headerSlot={headerSlot} />
@@ -94,7 +96,12 @@ function Shell() {
   )
 }
 
+interface AppProps {
+  /** Absent where Bro has no offline copy: during development and in browsers without support. */
+  watchVersion?: WatchVersion
+}
+
 /** Screens are addressed after `#`, because GitHub Pages cannot serve the application at other paths. */
-export default function App() {
-  return <HashRouter><Shell /></HashRouter>
+export default function App({ watchVersion }: AppProps) {
+  return <HashRouter><Shell watchVersion={watchVersion} /></HashRouter>
 }

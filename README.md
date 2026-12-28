@@ -59,6 +59,7 @@ pnpm dev
 | `pnpm preview` | Serves the production build |
 | `pnpm guide` | The user guide, updated while you write it |
 | `pnpm guide:build` | Builds the guide in `dist/documentation/` and checks its links; run it after `pnpm build`, which empties `dist/` |
+| `pnpm pwa:build` | Writes `dist/sw.js`, with the list of the files for the offline copy; run it after the other two builds |
 | `pnpm add <package>` | Adds a dependency; `-D` for development only |
 
 Run tests, lint, and build before a commit; the workflow that publishes Bro runs them again. Commit `pnpm-lock.yaml` together with `package.json`, and do not use npm or Yarn here: they would create a second lockfile. The rules for contributions are in `AGENTS.md`, the terms and architecture in `CONTEXT.md`, and the specifications in `openspec/`.
@@ -71,11 +72,26 @@ If `node_modules` was installed with npm, delete it once before `pnpm install`.
 
 The guide is written in Markdown in `doc/` and becomes a website with [VitePress](https://vitepress.dev), configured in `doc/.vitepress/`. To add a chapter, create a file with the next number, such as `13-title.md`, starting with a `#` heading, and add it to the index in `doc/README.md`. Use relative links between files, so that they also work on GitHub. A link to a chapter or heading that does not exist stops the build, and therefore the publication of Bro.
 
-`base` in `doc/.vitepress/config.ts` is the address of the guide: change it with a custom domain or another repository name. The **Guida** icon of Bro works only where both are published, not with `pnpm dev`.
+`bro` in `doc/.vitepress/config.ts` is the address of Bro, which contains the guide: change it with a custom domain or another repository name. The **Guida** icon of Bro works only where both are published, not with `pnpm dev`.
 
 ## Publishing Bro
 
-After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and both builds, then publishes Bro to GitHub Pages, at <https://alefalezza.github.io/bro-cms/>, with the guide in `documentation/`. Enable it once in **Settings > Pages > Source: GitHub Actions**.
+After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, both builds, and `pnpm pwa:build`, then publishes Bro to GitHub Pages, at <https://alefalezza.github.io/bro-cms/>, with the guide in `documentation/`. Enable it once in **Settings > Pages > Source: GitHub Actions**.
+
+## Installable application
+
+Bro and its guide are one progressive web app: `public/manifest.webmanifest` describes it, and the service worker written by `pwa/build.ts` keeps a copy of every file in `dist/`, so that both open without a connection. A new version waits until the User accepts it or closes every window. `pnpm dev` and `pnpm guide` register no service worker. To try it, run the three builds and serve `dist/` from a directory named `bro-cms`.
+
+Deleting `sw.js` does not remove it from the browsers that have it. To do that, remove the step `pnpm pwa:build` from the workflow, which would overwrite it, remove the registrations in `src/main.tsx` and `doc/.vitepress/config.ts`, and publish this file as `public/sw.js`:
+
+```js
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => event.waitUntil(
+  caches.keys()
+    .then((names) => Promise.all(names.filter((name) => name.startsWith('bro-app') && name.endsWith(self.registration.scope)).map((name) => caches.delete(name))))
+    .then(() => self.registration.unregister()),
+))
+```
 
 ## Next steps
 

@@ -32,6 +32,8 @@ jobs:
       - run: pnpm build
       # After Bro, whose build empties `dist`.
       - run: pnpm guide:build
+      # Lists the files of both builds for the offline copy.
+      - run: pnpm pwa:build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
