@@ -67,11 +67,9 @@ If `node_modules` was installed with npm, delete it once before `pnpm install`.
 
 ## Publishing Bro
 
-After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and build, then publishes Bro to GitHub Pages. Enable it once in **Settings > Pages > Source: GitHub Actions**.
+After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, and build, then publishes Bro to GitHub Pages, at <https://alefalezza.github.io/bro-cms/>. Enable it once in **Settings > Pages > Source: GitHub Actions**.
 
 ## Next steps
-
-1. publish Bro on GitHub Pages for the first time (`openspec/changes/publish-bro`)
 
 Work left for later is listed under "Deferred" in `CONTEXT.md`.
 
