@@ -7,15 +7,28 @@
   --color-surface: #ffffff;
   --color-surface-alt: #f0f4f8;
   --color-border: #d0d7de;
-  --color-border-accent: #6ea1ff;
   --color-text: #24292f;
   --color-text-secondary: #57606a;
-  --color-primary: #0d6efd;
-  --color-primary-accent: #0256c7;
+  /* The green of the logo is too light for text and outlines, which use a darker shade. */
+  --color-primary: #10b981;
+  --color-primary-soft: rgb(16 185 129 / .1);
+  --color-primary-text: #047857;
+  --color-primary-text-hover: #065f46;
+  --color-primary-hover: #34d399;
+  /* Fields have no border: their background tells them apart from the page. */
+  --color-field: #e9eef2;
+  --color-field-hover: #e1e8ed;
+  --color-field-invalid: #fdecee;
+  /* Light backgrounds of the other buttons. */
+  --color-button: #dff3eb;
+  --color-button-hover: #cbeadd;
+  --color-button-danger: #fde8ea;
+  --color-button-danger-hover: #fad5d9;
   --color-danger: #dc3545;
   --color-warning: #ffc107;
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
   --shadow-md: 0 3px 6px rgba(0,0,0,0.08);
+  accent-color: var(--color-primary-text);
   background: var(--color-bg);
   color: var(--color-text);
   font-synthesis: none;
@@ -39,12 +52,15 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
 }
 
-a { font-weight:500; color:var(--color-primary); text-decoration:none; transition:color .15s, text-decoration .15s; }
-a:hover { color:var(--color-primary-accent); text-decoration:underline; }
+a { font-weight:500; color:var(--color-primary-text); text-decoration:none; transition:color .15s, text-decoration .15s; }
+a:hover { color:var(--color-primary-text-hover); text-decoration:underline; }
 
 button {
   font-family: inherit;
 }
+
+/* Buttons have no border, so the outline alone shows the focus. Text fields have their own. */
+:is(a, button, summary, [type="checkbox"], [type="file"]):focus-visible { outline:2px solid var(--color-primary-text); outline-offset:2px; }
 
 /* Scrollbar Styling */
 ::-webkit-scrollbar {

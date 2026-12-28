@@ -22,6 +22,7 @@
     "@tailwindcss/browser": "^4.3.5",
     "astro": "^7.5.3",
     "libsodium-wrappers": "^0.9.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.9.5",

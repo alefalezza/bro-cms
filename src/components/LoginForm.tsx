@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { LogIn } from 'lucide-react'
 import { githubTokenCreationUrl } from '../auth/githubAuth'
 import { CmsError } from '../cmsError'
 import { ErrorMessage } from './ErrorMessage'
@@ -45,7 +46,7 @@ export function LoginForm({ onLogin, isLoading, sessionExpired = false }: LoginF
           />
           {error !== null && <ErrorMessage error={error} />}
           <button type="submit" disabled={isLoading || !token.trim()} className="btn-primary">
-            {isLoading ? <><LoaderMark />Connessione...</> : 'Connetti'}
+            {isLoading ? <LoaderMark /> : <LogIn />}{isLoading ? 'Connessione...' : 'Connetti'}
           </button>
         </form>
         <p className="secondary">Il token resta in questo browser finché non esci.</p>

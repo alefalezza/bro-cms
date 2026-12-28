@@ -1,8 +1,19 @@
 import { Component, type ReactNode } from 'react'
 
+interface ScreenErrorBoundaryProps {
+  /** Address of the screen: a new one gives it another chance. */
+  address: string
+  children: ReactNode
+}
+
 /** Unexpected content must not make the rest of the site unreachable. */
-export class ScreenErrorBoundary extends Component<{ children: ReactNode }, { hasFailed: boolean }> {
-  state = { hasFailed: false }
+export class ScreenErrorBoundary extends Component<ScreenErrorBoundaryProps, { hasFailed: boolean; address: string }> {
+  state = { hasFailed: false, address: this.props.address }
+
+  // Not a `key`: a screen that works keeps its state from one Page to another.
+  static getDerivedStateFromProps({ address }: ScreenErrorBoundaryProps, state: { address: string }) {
+    return address === state.address ? null : { hasFailed: false, address }
+  }
 
   static getDerivedStateFromError() {
     return { hasFailed: true }

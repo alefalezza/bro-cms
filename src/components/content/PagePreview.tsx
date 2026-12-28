@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Monitor, Smartphone, Undo2, X } from 'lucide-react'
 import type { ImageData } from '../../content/contentView'
 import type { PreviewNotice } from '../../preview/pageRenderer'
 import { createPreviewClient, type PreviewClient } from '../../preview/previewClient'
@@ -8,7 +9,7 @@ import { Loader } from '../Loader'
 import { useContent } from './contentContext'
 
 const refreshDelay = 400
-const devices = [{ name: 'Computer', width: 1280 }, { name: 'Telefono', width: 390 }]
+const devices = [{ name: 'Computer', width: 1280, Icon: Monitor }, { name: 'Telefono', width: 390, Icon: Smartphone }]
 const noticeText: Record<PreviewNotice['kind'], string> = {
   module: 'Componenti o librerie', style: 'Stili', script: 'Script', content: 'Raccolte di contenuti Astro',
 }
@@ -92,11 +93,11 @@ export function PagePreview({ slug, onClose }: { slug: string; onClose(): void }
       <div className="preview-bar">
         <strong>Anteprima{shown !== slug && `: ${shownPage?.title || shown}`}</strong>
         <span className="secondary">{isRefreshing ? 'Aggiornamento...' : error === null ? 'Aggiornata' : ''}</span>
-        {shown !== slug && <button type="button" className="btn-secondary" onClick={() => { scrollTop.current = 0; setVisited(null); setLinkMessage(null) }}>Torna alla pagina</button>}
+        {shown !== slug && <button type="button" className="btn-secondary" onClick={() => { scrollTop.current = 0; setVisited(null); setLinkMessage(null) }}><Undo2 />Torna alla pagina</button>}
         {devices.map((option) => (
-          <button type="button" className="btn-tool" key={option.name} aria-pressed={option === device} onClick={() => setDevice(option)}>{option.name}</button>
+          <button type="button" className="btn-tool" key={option.name} title={option.name} aria-label={option.name} aria-pressed={option === device} onClick={() => setDevice(option)}><option.Icon /></button>
         ))}
-        <button type="button" className="btn-icon" aria-label="Chiudi anteprima" autoFocus onClick={onClose}>✕</button>
+        <button type="button" className="btn-icon" title="Chiudi anteprima" aria-label="Chiudi anteprima" onClick={onClose}><X /></button>
       </div>
       {error !== null && <ErrorMessage error={error} onRetry={() => { setError(null); setIsRefreshing(true); setAttempt((count) => count + 1) }} />}
       {linkMessage && <p className="notice" role="status">{linkMessage}</p>}

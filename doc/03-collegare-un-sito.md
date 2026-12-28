@@ -44,7 +44,7 @@ Il tuo sito non mostra i menu di Bro da solo. Per usarli, aggiungi il componente
 
 ## Dentro il sito
 
-A sinistra trovi cinque sezioni:
+A sinistra (in alto, sul telefono) trovi le icone di cinque sezioni. Il menu si apre e mostra i nomi quando ci passi sopra con il puntatore; per lasciarlo aperto premi **Tieni aperto il menu**, in fondo alla schermata. Sul telefono restano visibili solo le icone. Una linea separa i contenuti dalla configurazione del sito.
 
 - **Pagine**
 - **Menu**

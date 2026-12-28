@@ -62,6 +62,8 @@ function open(path = '/') {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  // jsdom has no `matchMedia`.
+  window.matchMedia = () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList
   localStorage.clear()
   localStorage.setItem(githubTokenStorageKey, 'token')
   validateGitHubToken.mockResolvedValue({ login: 'owner', avatar_url: 'avatar', name: null, bio: null })

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import type { FieldDefinition, JsonObject } from '../../../site/bro/astro/contract'
 import { initialValues, type PageProblem } from '../../content/pageDocument'
 import { useContent } from './contentContext'
@@ -80,7 +81,7 @@ interface TextualInputProps { field: FieldDefinition; value: string; input: Inpu
 function TextualInput({ field, value, input, onChange }: TextualInputProps) {
   switch (field.type) {
     case 'longtext':
-      return <textarea {...input} className="input" rows={3} value={value} onChange={(event) => onChange(event.target.value)} />
+      return <textarea {...input} className="input" rows={5} value={value} onChange={(event) => onChange(event.target.value)} />
     case 'markdown': return <MarkdownInput input={input} value={value} onChange={onChange} />
     case 'image': return <ImageInput input={input} value={value} onChange={onChange} />
     case 'link': return <AddressInput input={input} value={value} onChange={onChange} />
@@ -132,9 +133,9 @@ function ListField({ field, value, problems, path, onChange }: FieldProps) {
         <div className="list-item" role="group" aria-label={`${field.label} ${index + 1}`} key={index} data-item={index}>
           <div className="list-item-actions">
             <span className="secondary">{index + 1}</span>
-            <button type="button" className="btn-icon" data-operation="up" aria-label={`Sposta su: ${field.label} ${index + 1}`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-            <button type="button" className="btn-icon" data-operation="down" aria-label={`Sposta giù: ${field.label} ${index + 1}`} disabled={index === items.length - 1} onClick={() => move(index, 1)}>↓</button>
-            <button type="button" className="btn-icon" aria-label={`Elimina: ${field.label} ${index + 1}`} onClick={() => onChange(items.filter((_item, position) => position !== index))}>✕</button>
+            <button type="button" className="btn-icon" data-operation="up" title="Sposta su" aria-label={`Sposta su: ${field.label} ${index + 1}`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp /></button>
+            <button type="button" className="btn-icon" data-operation="down" title="Sposta giù" aria-label={`Sposta giù: ${field.label} ${index + 1}`} disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown /></button>
+            <button type="button" className="btn-icon" title="Elimina" aria-label={`Elimina: ${field.label} ${index + 1}`} onClick={() => onChange(items.filter((_item, position) => position !== index))}><Trash2 /></button>
           </div>
           {isObject(item)
             ? (
@@ -147,7 +148,7 @@ function ListField({ field, value, problems, path, onChange }: FieldProps) {
         </div>
       ))}
       {problem && <span className="field-problem">{problemText[problem.code]}</span>}
-      <button type="button" className="btn-secondary" onClick={() => onChange([...items, initialValues(field.fields ?? [])])}>Aggiungi a {field.label}</button>
+      <button type="button" className="btn-secondary" onClick={() => onChange([...items, initialValues(field.fields ?? [])])}><Plus />Aggiungi a {field.label}</button>
     </fieldset>
   )
 }

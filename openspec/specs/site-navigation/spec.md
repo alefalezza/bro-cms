@@ -82,11 +82,11 @@ The sidebar SHALL show the number of unpublished changes beside Publishing, the 
 - **THEN** the number 2 appears beside Redirect
 
 ### Requirement: Narrow screens
-When the window has no room for a sidebar beside the content, the system SHALL show the same sections above the content, always visible without opening a menu. No site screen SHALL require horizontal page scrolling at a width of 320 pixels.
+When the window has no room for a sidebar beside the content, the system SHALL show the icons of the same sections above the content, always visible without opening a menu. There the sections SHALL NOT open and the button that keeps them open SHALL NOT appear; the names SHALL be available as tooltips and to assistive technologies. No site screen SHALL require horizontal page scrolling at a width of 320 pixels.
 
 #### Scenario: Telephone
 - **WHEN** the User opens a configured Site on a telephone
-- **THEN** the sections and their counters appear above the content, which uses the full width
+- **THEN** the icons of the sections and their counters appear above the content, which uses the full width
 
 ### Requirement: Header icons
 Every header with a session SHALL show logout as an icon. The dashboard link of a Site SHALL be an icon of nine tiles, three by three. The name of each icon SHALL be available to assistive technologies and when the pointer rests on the icon. The icons SHALL have no border and SHALL be highlighted when the pointer rests on them.
@@ -96,7 +96,7 @@ Every header with a session SHALL show logout as an icon. The dashboard link of 
 - **THEN** the existing logout starts, including its warning about unpublished changes
 
 ### Requirement: Dashboard unchanged
-Apart from its header, the dashboard SHALL keep its current layout and behavior. Where the header of a Site fits in one row, the dashboard header SHALL have the same height. It SHALL show neither the sidebar nor the identity of a Site in the header.
+Apart from its header, the dashboard SHALL keep its current content, order, and behavior, and SHALL follow the visual style of the other screens. Where the header of a Site fits in one row, the dashboard header SHALL have the same height. It SHALL show neither the sidebar nor the identity of a Site in the header.
 
 #### Scenario: Header height
 - **WHEN** the User moves between the dashboard and a Site in a window at least 768 pixels wide
@@ -104,7 +104,7 @@ Apart from its header, the dashboard SHALL keep its current layout and behavior.
 
 #### Scenario: Dashboard opened
 - **WHEN** the User opens the list of sites
-- **THEN** the header shows only the Bro logo and the User's session, and the list appears as before
+- **THEN** the header shows only the Bro logo, the link to the guide, and the User's session, and the list shows the same information in the same order as before
 
 ### Requirement: Bro logo
 Every header SHALL show the horizontal Bro logo as a link to the dashboard, named "Bro CMS" for assistive technologies. Its lettering SHALL use Outfit with weight 900, or the system typeface when Outfit is not available. Loading the typeface SHALL NOT delay the CMS. The browser tab SHALL show the Bro icon.
@@ -135,3 +135,40 @@ Every screen SHALL have its own address, which can be reloaded, saved, and share
 #### Scenario: Browser history
 - **WHEN** the User goes back in the browser
 - **THEN** the previous screen opens
+
+### Requirement: Collapsed sidebar
+Every section of the sidebar SHALL have an icon. When a Site opens, the sidebar SHALL show only the icons and the counters. While the pointer or the keyboard focus is on it, the sidebar SHALL open over the content and show the names, without moving the content. On a touch screen a tap SHALL NOT open it. The names SHALL always be available to assistive technologies.
+
+#### Scenario: Site opened
+- **WHEN** the User opens a configured Site
+- **THEN** the sidebar shows the icons without the names, and the content uses the space
+
+#### Scenario: Pointer on the sidebar
+- **WHEN** the pointer moves onto the sidebar and then leaves it
+- **THEN** the names appear over the content and then disappear, and the content does not move
+
+#### Scenario: Tap on a tablet
+- **WHEN** the User taps an icon on a touch screen
+- **THEN** the section opens and the sidebar still shows only the icons
+
+#### Scenario: Counter without names
+- **WHEN** the names are hidden and there are unpublished changes
+- **THEN** their number appears on the icon of Publishing
+
+### Requirement: Sidebar kept open
+A button at the bottom of the screen SHALL keep the sidebar open, beside the content, or reduce it again. This choice SHALL hold while the User moves between the sections.
+
+#### Scenario: Sidebar kept open
+- **WHEN** the User presses the button at the bottom of the screen and opens another section
+- **THEN** the names stay visible and the content makes room for them
+
+#### Scenario: Sidebar reduced
+- **WHEN** the sidebar is kept open and the User presses the button again
+- **THEN** the sidebar shows only the icons
+
+### Requirement: Groups of sections
+A line SHALL separate the sections for the contents (Pages, Menu, and Redirect) from those for the configuration of the Site (Languages and Publishing).
+
+#### Scenario: Sidebar shown
+- **WHEN** a configured Site is open
+- **THEN** a line appears between Redirect and Languages

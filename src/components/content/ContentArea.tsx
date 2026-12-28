@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import type { ContentView } from '../../content/contentView'
 import type { CmsClient } from '../../worker/cmsClient'
 import { ErrorMessage } from '../ErrorMessage'
@@ -7,11 +7,14 @@ import { Loader } from '../Loader'
 import { ContentContext, menusPath, pagePath, redirectsPath, type ContentSession, type SaveAction, type UnsavedEdit } from './contentContext'
 import { Languages } from './Languages'
 import { MenuEditor } from './MenuEditor'
+import { NewPage } from './NewPage'
+import { newPageRoute } from './newPagePath'
 import { PageEditor } from './PageEditor'
 import { PageList } from './PageList'
 import { Publishing } from './Publishing'
 import { Redirects } from './Redirects'
 import { ScreenErrorBoundary } from './ScreenErrorBoundary'
+import { SiteNav } from './SiteNav'
 
 function savedPath(action: SaveAction): string {
   switch (action.type) {
@@ -92,32 +95,17 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
     return error === null ? <Loader>Caricamento dei contenuti...</Loader> : <ErrorMessage error={error} onRetry={open} />
   }
 
-  const { changes, menuProblems, redirectProblems } = session.view
   const failed = Object.values(unsaved).filter((edit) => edit.pending === 0 && edit.error !== null)
   return (
     <ContentContext value={session}>
       <div className="site-layout">
-        <nav className="site-nav" aria-label="Gestione del sito">
-          <NavLink to={`${baseUrl}/pages`}>Pagine</NavLink>
-          <NavLink to={`${baseUrl}/menus`}>
-            Menu{menuProblems > 0 && <span className="badge badge-problem" aria-label={`${menuProblems} da correggere`}>{menuProblems}</span>}
-          </NavLink>
-          <NavLink to={`${baseUrl}/redirects`}>
-            Redirect{redirectProblems > 0 && <span className="badge badge-problem" aria-label={`${redirectProblems} da correggere`}>{redirectProblems}</span>}
-          </NavLink>
-          <NavLink to={`${baseUrl}/languages`}>
-            Lingue{session.view.languages === 'invalid' && <span className="badge badge-problem" aria-label="Da correggere">!</span>}
-          </NavLink>
-          <NavLink to={`${baseUrl}/publishing`}>
-            Pubblicazione{changes.length > 0 && <span className="badge badge-changes" aria-label={`${changes.length} da pubblicare`}>{changes.length}</span>}
-          </NavLink>
-        </nav>
+        <SiteNav />
         <div className="site-content">
           {failed.length > 0 && <ErrorMessage error={failed[0].error} onRetry={() => failed.forEach(({ action }) => save(action))} />}
-          {/* A new address gives the screen another chance. */}
-          <ScreenErrorBoundary key={pathname}>
+          <ScreenErrorBoundary address={pathname}>
             <Routes>
               <Route path="pages" element={<PageList />} />
+              <Route path={newPageRoute} element={<NewPage />} />
               <Route path="pages/*" element={<PageEditor />} />
               <Route path="menus" element={<MenuEditor />} />
               <Route path="redirects" element={<Redirects />} />

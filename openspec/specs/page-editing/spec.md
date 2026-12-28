@@ -164,3 +164,41 @@ When the Site has languages, the system SHALL create a Page in the language show
 #### Scenario: Home of a language
 - **WHEN** the User opens the English home
 - **THEN** its address cannot be changed and the Page can still be deleted
+
+### Requirement: Screen of a new Page
+The system SHALL show the form of a new Page in a screen with its own address, without the list of Pages. When the User starts from a Page or from a segment without a Page, the form SHALL already propose that position. When the Site has languages, the screen SHALL say in which one the Page is created. Cancelling SHALL lead to the list in the same language and SHALL create nothing.
+
+#### Scenario: New Page
+- **WHEN** the User selects "Nuova pagina"
+- **THEN** only the form appears, and the sidebar still marks the section of the Pages
+
+#### Scenario: Subpage
+- **WHEN** the User adds a subpage to `/servizi/`
+- **THEN** the form proposes to place the Page below `/servizi/`
+
+#### Scenario: Form reloaded
+- **WHEN** the User reloads the screen
+- **THEN** the form appears again with the same proposed position
+
+#### Scenario: Form cancelled
+- **WHEN** the User cancels while creating an English Page
+- **THEN** the list of the English Pages appears
+
+#### Scenario: Back from the editor
+- **WHEN** the User creates a Page and then goes back with the browser
+- **THEN** the list appears instead of the form
+
+### Requirement: Adding a section
+Below the sections of each area, the system SHALL show a button as wide as the content that adds a section. The choice of the type SHALL appear only after the User presses it, and the User SHALL be able to cancel it. A new section SHALL open and receive the keyboard focus.
+
+#### Scenario: Button pressed
+- **WHEN** the User presses "Aggiungi una sezione"
+- **THEN** the menu with the types of section replaces the button
+
+#### Scenario: Type chosen
+- **WHEN** the User chooses a type
+- **THEN** the new section opens at the end of the area, has the keyboard focus, and the button appears again
+
+#### Scenario: Choice cancelled
+- **WHEN** the User cancels the choice
+- **THEN** the button appears again and the Page does not change

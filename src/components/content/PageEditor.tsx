@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
+import { Eye, FolderInput, Pencil, Trash2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { PageDocument, Section } from '../../../site/bro/astro/contract'
 import type { PageView } from '../../content/contentView'
 import { isBelow, joinSlug, lastSegment, parentSlug } from '../../content/pageTree'
 import { changeLayout, findPageProblems, pageAddress } from '../../content/pageDocument'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { ErrorMessage } from '../ErrorMessage'
 import { AddressFields } from './AddressFields'
 import { PagePreview } from './PagePreview'
@@ -12,19 +14,31 @@ import { countText, languageLabel, problemText } from './contentText'
 import { addressKey } from '../../../site/bro/astro/redirects-contract'
 import { SaveStatus } from './SaveStatus'
 import { SectionList } from './SectionList'
+import { useMoveFocus } from './useMoveFocus'
 import { Translations, type NewTranslation } from './Translations'
 import { firstLevel, languageQuery } from './useSiteLanguage'
+
+/** Same width as in App.css: from here the preview fits beside the editor. */
+const sideBySide = '(min-width:1200px)'
 
 export function PageEditor() {
   const slug = (useParams()['*'] ?? '').replace(/\/$/, '')
   const { view, baseUrl } = useContent()
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
-  const [wasPreviewClosed, setWasPreviewClosed] = useState(false)
+  const hasRoom = useMediaQuery(sideBySide)
+  /** Null until the User opens or closes the preview: until then it follows the width of the window. */
+  const [previewChoice, setPreviewChoice] = useState<boolean | null>(null)
+  const isPreviewOpen = previewChoice ?? hasRoom
+  const { container, focus } = useMoveFocus<HTMLElement>()
+  /** The button in use disappears: continues from the opposite one. */
+  const choosePreview = (isOpen: boolean) => {
+    setPreviewChoice(isOpen)
+    focus(isOpen ? '.preview [aria-label="Chiudi anteprima"]' : '.open-preview')
+  }
   const page = view.pages.find((candidate) => candidate.slug === slug)
   const created = useLocation().state as NewTranslation | null
 
   return (
-    <section className={isPreviewOpen && page?.document ? 'with-preview' : undefined}>
+    <section ref={container} className={isPreviewOpen && page?.document ? 'with-preview' : undefined}>
       <div>
         <Link to={`${baseUrl}/pages${languageQuery(page?.language, view.languages)}`}>← Tutte le pagine</Link>
         {!page && <p>Questa pagina non esiste.</p>}
@@ -35,7 +49,7 @@ export function PageEditor() {
         )}
         {page?.document && (
           <>
-            {!isPreviewOpen && <button type="button" className="btn-secondary open-preview" autoFocus={wasPreviewClosed} onClick={() => setIsPreviewOpen(true)}>Mostra anteprima</button>}
+            {!isPreviewOpen && <button type="button" className="btn-secondary open-preview" onClick={() => choosePreview(true)}><Eye />Mostra anteprima</button>}
             {created?.isNewTranslation && page.state === 'new' && (
               <p className="notice">
                 Il testo è ancora quello della pagina originale: traducilo prima di pubblicare e controlla dove portano i suoi collegamenti.
@@ -46,7 +60,7 @@ export function PageEditor() {
           </>
         )}
       </div>
-      {isPreviewOpen && page?.document && <PagePreview key={slug} slug={slug} onClose={() => { setIsPreviewOpen(false); setWasPreviewClosed(true) }} />}
+      {isPreviewOpen && page?.document && <PagePreview key={slug} slug={slug} onClose={() => choosePreview(false)} />}
     </section>
   )
 }
@@ -84,7 +98,7 @@ function PageForm({ page, saved }: { page: PageView; saved: PageDocument }) {
       {problems.some(({ code }) => code === 'unknown-area') && layout && (
         <p>
           <button type="button" className="btn-secondary" onClick={() => change(changeLayout(document, layout.name, view.definition))}>
-            Sposta quelle sezioni in “{layout.areas[0].label}”
+            <FolderInput />Sposta quelle sezioni in “{layout.areas[0].label}”
           </button>
         </p>
       )}
@@ -194,8 +208,8 @@ function PageSettings({ page }: { page: PageView }) {
         {error !== null && <ErrorMessage error={error} />}
         {hasFailed && !isFixed && <p className="notice">Alcune modifiche non sono ancora salvate in questo browser: salvale prima di cambiare l’indirizzo.</p>}
         <div className="actions">
-          {!isFixed && <button type="submit" className="btn-secondary" disabled={!name || slug === page.slug || isLocked || isUnsaved}>Cambia indirizzo</button>}
-          <button type="button" className="btn-danger" disabled={isLocked || areListsUnsaved} onClick={remove}>Elimina pagina</button>
+          {!isFixed && <button type="submit" className="btn-secondary" disabled={!name || slug === page.slug || isLocked || isUnsaved}><Pencil />Cambia indirizzo</button>}
+          <button type="button" className="btn-danger" disabled={isLocked || areListsUnsaved} onClick={remove}><Trash2 />Elimina pagina</button>
         </div>
       </form>
     </details>

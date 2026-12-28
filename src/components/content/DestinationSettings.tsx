@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Pencil, Save, X } from 'lucide-react'
 import { CmsError } from '../../cmsError'
 import type { DestinationChange } from '../../deployment/destination'
 import { findFtpProblems, normalizeFtpSettings, type FtpDeployment, type FtpField } from '../../deployment/ftpSettings'
@@ -34,7 +35,7 @@ export function DestinationSettings({ isEditing, onEdit }: DestinationSettingsPr
       <div role="status">{result}</div>
       {isEditing
         ? <DestinationForm onClose={(message) => { setResult(message); onEdit(false) }} />
-        : <button ref={editButton} type="button" className="btn-secondary" disabled={isLocked} onClick={() => { setResult(null); onEdit(true) }}>Cambia destinazione</button>}
+        : <button ref={editButton} type="button" className="btn-secondary" disabled={isLocked} onClick={() => { setResult(null); onEdit(true) }}><Pencil />Cambia destinazione</button>}
     </section>
   )
 }
@@ -172,8 +173,8 @@ function DestinationForm({ onClose }: { onClose(result: ReactNode): void }) {
         </p>
       )}
       <div className="actions">
-        <button type="submit" className="btn-primary">{isSaving ? <><LoaderMark />Salvataggio...</> : 'Salva destinazione'}</button>
-        <button type="button" className="btn-secondary" onClick={() => onClose(null)}>Annulla</button>
+        <button type="submit" className="btn-primary">{isSaving ? <LoaderMark /> : <Save />}{isSaving ? 'Salvataggio...' : 'Salva destinazione'}</button>
+        <button type="button" className="btn-secondary" onClick={() => onClose(null)}><X />Annulla</button>
       </div>
     </form>
   )

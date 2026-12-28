@@ -4,10 +4,12 @@ Una pagina è una pila di **sezioni**: blocchi già pronti che compili con i tuo
 
 ## Lavorare con le sezioni
 
-- **Aggiungi una sezione**: scegli il tipo dal menu a tendina.
+- Premi **Aggiungi una sezione**, poi scegli il **Tipo di sezione**.
 - Clicca sul nome di una sezione per aprirla o chiuderla.
-- **↑** e **↓** cambiano l'ordine.
-- **✕** elimina la sezione, dopo conferma.
+- Le frecce **Sposta su** e **Sposta giù** cambiano l'ordine.
+- Il cestino, **Elimina**, elimina la sezione, dopo conferma.
+
+Il nome di un'icona compare quando ci passi sopra con il puntatore.
 
 ## I tipi di sezione
 
@@ -21,7 +23,7 @@ Questi sono i tipi installati da Bro. Il tuo sito può averne altri, o diversi.
 | Schede | Più riquadri affiancati, ognuno con titolo, testo e collegamento. | Almeno una scheda, con il suo titolo |
 | Invito all'azione | Un messaggio con un pulsante. | Titolo, Testo del pulsante, Collegamento |
 
-Nelle **Schede**, **Aggiungi a Schede** crea un nuovo riquadro; **↑**, **↓** e **✕** lo spostano o lo eliminano (senza chiedere conferma).
+Nelle **Schede**, **Aggiungi a Schede** crea un nuovo riquadro; **Sposta su**, **Sposta giù** ed **Elimina** lo spostano o lo eliminano (senza chiedere conferma).
 
 ## Formattare il testo
 

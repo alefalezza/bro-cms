@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, CloudDownload, CloudUpload, RefreshCw, RotateCcw, Server, Undo2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { AdapterUpdate } from '../../content/adapterVersions'
 import type { ContentChange, Deployment } from '../../content/contentView'
@@ -56,7 +57,7 @@ export function Publishing() {
       <div className="page-heading">
         <h3>Pubblicazione</h3>
         <button type="button" className="btn-secondary" disabled={isBusy} onClick={refresh}>
-          {isRefreshing ? <><LoaderMark />Aggiornamento...</> : 'Aggiorna da GitHub'}
+          {isRefreshing ? <LoaderMark /> : <RefreshCw />}{isRefreshing ? 'Aggiornamento...' : 'Aggiorna da GitHub'}
         </button>
       </div>
       {error !== null && <ErrorMessage error={error} />}
@@ -95,7 +96,7 @@ export function Publishing() {
               </p>
             )}
             <button type="button" className="btn-primary" disabled={isBusy || hasConflicts || hasProblems || hasLanguageProblems || hasUnsaved} onClick={publish}>
-              {isBusy ? <><LoaderMark />Attendi...</> : `Pubblica ${countText(view.changes.length, 'modifica', 'modifiche')}`}
+              {isBusy ? <LoaderMark /> : <CloudUpload />}{isBusy ? 'Attendi...' : `Pubblica ${countText(view.changes.length, 'modifica', 'modifiche')}`}
             </button>
           </>
         )}
@@ -147,12 +148,12 @@ function ChangeRow({ change, isBusy, canDiscard, baseUrl, onKeep, onDiscard }: C
         {change.language && <span className="badge">{languageLabel(change.language)}</span>}
         {change.problems > 0 && <span className="badge badge-problem">{countText(change.problems, 'problema', 'problemi')}</span>}
         {change.conflict && <span className="badge badge-problem">Cambiato su GitHub</span>}
-        {change.conflict && <button type="button" className="btn-secondary" disabled={isBusy} onClick={onKeep}>Tieni la mia versione</button>}
+        {change.conflict && <button type="button" className="btn-secondary" disabled={isBusy} onClick={onKeep}><Check />Tieni la mia versione</button>}
         {change.subject === 'image' ? <span className="secondary">Usata nelle modifiche</span> : (
           <button
             type="button" className="btn-secondary" disabled={isBusy || !canDiscard} onClick={discard}
             aria-label={change.conflict ? `Usa la versione di GitHub: ${change.name}` : `Scarta: ${change.name}`}
-          >{change.conflict ? 'Usa la versione di GitHub' : 'Scarta'}</button>
+          >{change.conflict ? <CloudDownload /> : <Undo2 />}{change.conflict ? 'Usa la versione di GitHub' : 'Scarta'}</button>
         )}
       </span>
     </li>
@@ -223,10 +224,10 @@ function DeploymentStatus({ onCheckDestination }: { onCheckDestination(): void }
             && <a href={deployment.siteUrl} target="_blank" rel="noreferrer">Apri il sito</a>}
           {deployment.runUrl && <a href={deployment.runUrl} target="_blank" rel="noreferrer">Dettagli su GitHub</a>}
           {deployment.state === 'failed' && deployment.destination === 'ftp'
-            && <button type="button" className="btn-secondary" onClick={onCheckDestination}>Controlla la destinazione</button>}
+            && <button type="button" className="btn-secondary" onClick={onCheckDestination}><Server />Controlla la destinazione</button>}
           {deployment.state === 'failed' && deployment.runId !== null && (
             <button type="button" className="btn-secondary" disabled={isRestarting} onClick={() => restart(deployment.runId!)}>
-              {isRestarting ? <><LoaderMark />Attendi...</> : 'Riprova la pubblicazione'}
+              {isRestarting ? <LoaderMark /> : <RotateCcw />}{isRestarting ? 'Attendi...' : 'Riprova la pubblicazione'}
             </button>
           )}
         </div>

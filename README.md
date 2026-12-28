@@ -27,7 +27,7 @@ The files installed in activated sites live under `site/` in this repository. Si
 
 ## Editing content
 
-Pages, menus, and redirects are edited in the browser and saved there as unpublished changes. **Pubblica** sends them to the default branch in one commit, then shows the result of GitHub Actions. **Mostra anteprima** renders the page with its unpublished changes, using the site's own Astro components (`openspec/specs/page-preview`). See `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`.
+Pages, menus, and redirects are edited in the browser and saved there as unpublished changes. **Pubblica** sends them to the default branch in one commit, then shows the result of GitHub Actions. The preview renders the page with its unpublished changes, using the site's own Astro components: it is open beside the editor from 1200 pixels, while on narrower windows **Mostra anteprima** opens it over the editor (`openspec/specs/page-preview`). See `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`.
 
 In **Lingue** a site can offer several languages. The settings are saved at once with a commit of their own; pages then have translations and each language has its own menus. See `openspec/specs/site-languages`.
 

@@ -13,14 +13,16 @@ Nei menu non si possono usare indirizzi `mailto:`, `tel:` o `#`.
 
 ## Ordinare le voci
 
-| Comando | Effetto |
-| --- | --- |
-| **↑** **↓** | Sposta su o giù. |
-| **→** | Mette la voce sotto quella precedente. |
-| **←** | La riporta al livello superiore. |
-| **+** | Aggiunge una voce sotto. |
-| **✕** | Elimina la voce, **con tutte quelle sotto e senza chiedere conferma**. |
-| **⠿** | Trascina per spostare. |
+Ogni voce ha queste icone. Il loro nome compare quando ci passi sopra con il puntatore.
+
+| Icona | Nome | Effetto |
+| --- | --- | --- |
+| Freccia piegata | **Aggiungi voce sotto** | Aggiunge una voce sotto. |
+| Frecce in su e in giù | **Sposta su**, **Sposta giù** | Cambiano l'ordine. |
+| Freccia a sinistra | **Porta al livello superiore** | Riporta la voce al livello superiore. |
+| Freccia a destra | **Metti sotto la voce precedente** | Mette la voce sotto quella precedente. |
+| Cestino | **Elimina** | Elimina la voce, **con tutte quelle sotto e senza chiedere conferma**. |
+| Puntini | **Trascina per spostare** | Sposta la voce con il puntatore. |
 
 ## Altri menu
 

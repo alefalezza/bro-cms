@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Unlink } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useContent } from './contentContext'
 
@@ -16,7 +17,7 @@ export function TranslationConflicts({ conflicts, onUnlink, children }: Translat
           return (
             <li className="site-item" key={slug}>
               <span className="site-name"><Link to={`${baseUrl}/pages/${slug}`}>{title || slug}</Link><span className="secondary">{address}</span></span>
-              <button type="button" className="btn-secondary" disabled={isLocked} aria-label={`Scollega: ${title || slug} (${address})`} onClick={() => onUnlink(slug)}>Scollega</button>
+              <button type="button" className="btn-secondary" disabled={isLocked} aria-label={`Scollega: ${title || slug} (${address})`} onClick={() => onUnlink(slug)}><Unlink />Scollega</button>
             </li>
           )
         })}

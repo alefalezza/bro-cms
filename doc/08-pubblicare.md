@@ -18,7 +18,7 @@ GitHub Pages va attivato una volta per ogni repository:
 2. vai in **Settings > Pages**;
 3. in **Source** scegli **GitHub Actions**.
 
-Se la prima pubblicazione è fallita perché Pages non era attivo, torna in Bro: in **Pubblicazione**, nel riquadro **Stato del sito**, premi **Riprova la pubblicazione**.
+Se la prima pubblicazione è fallita perché Pages non era attivo, torna in Bro: in **Pubblicazione**, sotto **Stato del sito**, premi **Riprova la pubblicazione**.
 
 Quando la pubblicazione riesce, **Apri il sito** porta al sito online.
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { ListedSite } from '../repositories/repositorySelection'
 import type { CmsClient } from '../worker/cmsClient'
@@ -45,7 +46,7 @@ export function SiteList({ api }: { api: CmsClient }) {
       <div className="page-heading">
         <h2>I tuoi siti</h2>
         <button type="button" className="btn-secondary" onClick={load} disabled={isLoading}>
-          {isLoading ? <>{sites && <LoaderMark />}Caricamento...</> : 'Aggiorna'}
+          {isLoading ? <LoaderMark /> : <RefreshCw />}{isLoading ? 'Caricamento...' : 'Aggiorna'}
         </button>
       </div>
       {error !== null && <ErrorMessage error={error} onRetry={load} />}
@@ -75,7 +76,7 @@ export function SiteList({ api }: { api: CmsClient }) {
               <summary>Repository non utilizzabili ({incompatible.length})</summary>
               <ul className="site-list">
                 {incompatible.map((site) => (
-                  <li key={site.id} className="site-item site-item-disabled">
+                  <li key={site.id} className="site-item">
                     <SiteName site={site} />
                     <span className="secondary">{incompatibilityReasons[site.reason]}</span>
                   </li>

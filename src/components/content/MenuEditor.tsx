@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, Copy, CornerDownRight, ListPlus, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { menuLanguage, type Menu, type MenuItem } from '../../../site/bro/astro/contract'
 import {
   addBelow, applyOperation, canApply, countMenuProblems, describePosition, findItemProblems, moveItem, newMenuItem, trackItems, translateMenu, updateItem,
@@ -15,12 +16,12 @@ import { useItemDrag } from './useItemDrag'
 import { useMoveFocus } from './useMoveFocus'
 import { useSiteLanguage } from './useSiteLanguage'
 
-const operations: { operation: ItemOperation; label: string; symbol: string }[] = [
-  { operation: 'up', label: 'Sposta su', symbol: '↑' },
-  { operation: 'down', label: 'Sposta giù', symbol: '↓' },
-  { operation: 'unnest', label: 'Porta al livello superiore', symbol: '←' },
-  { operation: 'nest', label: 'Metti sotto la voce precedente', symbol: '→' },
-  { operation: 'delete', label: 'Elimina', symbol: '✕' },
+const operations: { operation: ItemOperation; label: string; Icon: LucideIcon }[] = [
+  { operation: 'up', label: 'Sposta su', Icon: ArrowUp },
+  { operation: 'down', label: 'Sposta giù', Icon: ArrowDown },
+  { operation: 'unnest', label: 'Porta al livello superiore', Icon: ArrowLeft },
+  { operation: 'nest', label: 'Metti sotto la voce precedente', Icon: ArrowRight },
+  { operation: 'delete', label: 'Elimina', Icon: Trash2 },
 ]
 
 export function MenuEditor() {
@@ -76,7 +77,7 @@ function MenuForm({ saved }: { saved: Menu[] }) {
             <button
               type="button" className="btn-danger"
               onClick={() => remove(menu, menu.name)}
-            >Elimina menu</button>
+            ><Trash2 />Elimina menu</button>
           </div>
           <MenuItems
             items={menu.pageTree} language={language}
@@ -89,8 +90,8 @@ function MenuForm({ saved }: { saved: Menu[] }) {
           <h4>{menuTitle(menu)}</h4>
           <p>Questo menu non c’è in {languageText(language!)}: i visitatori vedono quello in {languageText(languages!.default)}.</p>
           <div className="actions">
-            <button type="button" className="btn-primary" onClick={() => addTranslated(translate(menu))}>Crea dal menu in {languageText(languages!.default)}</button>
-            <button type="button" className="btn-secondary" onClick={() => addTranslated(newMenu(menu.name))}>Crea vuoto</button>
+            <button type="button" className="btn-primary" onClick={() => addTranslated(translate(menu))}><Copy />Crea dal menu in {languageText(languages!.default)}</button>
+            <button type="button" className="btn-secondary" onClick={() => addTranslated(newMenu(menu.name))}><Plus />Crea vuoto</button>
           </div>
         </article>
       ))}
@@ -106,9 +107,9 @@ function MenuForm({ saved }: { saved: Menu[] }) {
             {unused.map((menu) => {
               const label = `${menuTitle(menu)}, ${languageText(menu.language!)}`
               return (
-                <li className="site-item site-item-disabled" key={`${menu.language}/${menu.name}`}>
+                <li className="site-item" key={`${menu.language}/${menu.name}`}>
                   <span className="site-name"><strong>{menuTitle(menu)}</strong><span className="secondary">{languageLabel(menu.language!)}</span></span>
-                  <button type="button" className="btn-danger" aria-label={`Elimina menu: ${label}`} onClick={() => remove(menu, label)}>Elimina menu</button>
+                  <button type="button" className="btn-danger" aria-label={`Elimina menu: ${label}`} onClick={() => remove(menu, label)}><Trash2 />Elimina menu</button>
                 </li>
               )
             })}
@@ -181,7 +182,7 @@ function MenuItems({ items, language, onChange }: { items: MenuItem[]; language?
                 <button
                   type="button" className="btn-icon" aria-expanded={!isCollapsed} aria-label={`Voci sotto ${itemName(item)}`}
                   title={isCollapsed ? 'Mostra le voci sotto' : 'Nascondi le voci sotto'} onClick={toggle}
-                >{isCollapsed ? '▸' : '▾'}</button>
+                >{isCollapsed ? <ChevronRight /> : <ChevronDown />}</button>
               )}
             />
             {item.children.length > 0 && (isCollapsed ? <CollapsedItems items={item.children} /> : renderLevel(item.children, path))}
@@ -199,8 +200,8 @@ function MenuItems({ items, language, onChange }: { items: MenuItem[]; language?
         ? <AddPages items={items} language={language} onCancel={() => { setIsAddingPages(false); focus('[data-add="pages"]') }} onAdd={(added) => { setIsAddingPages(false); addAtEnd(added) }} />
         : (
           <div className="actions">
-            <button type="button" className="btn-secondary" data-add="item" onClick={() => addAtEnd([newMenuItem()])}>Aggiungi voce</button>
-            <button type="button" className="btn-secondary" data-add="pages" onClick={() => setIsAddingPages(true)}>Aggiungi pagine</button>
+            <button type="button" className="btn-secondary" data-add="item" onClick={() => addAtEnd([newMenuItem()])}><Plus />Aggiungi voce</button>
+            <button type="button" className="btn-secondary" data-add="pages" onClick={() => setIsAddingPages(true)}><ListPlus />Aggiungi pagine</button>
           </div>
         )}
     </div>
@@ -262,12 +263,12 @@ function MenuItemRow({ item, position, toggle, onChange, isAvailable, onOperatio
       />
       <DestinationInput value={item} isInvalid={problems.includes('destination')} onChange={choose} />
       <span className="menu-item-actions">
-        <button type="button" className="btn-icon" title="Aggiungi voce sotto" aria-label={`Aggiungi voce sotto: ${name}`} onClick={onAddBelow}>+</button>
-        {operations.map(({ operation, label, symbol }) => (
+        <button type="button" className="btn-icon" title="Aggiungi voce sotto" aria-label={`Aggiungi voce sotto: ${name}`} onClick={onAddBelow}><CornerDownRight /></button>
+        {operations.map(({ operation, label, Icon }) => (
           <button
             type="button" className="btn-icon" key={operation} data-operation={operation} title={label} aria-label={`${label}: ${name}`}
             disabled={!isAvailable(operation)} onClick={() => onOperation(operation)}
-          >{symbol}</button>
+          ><Icon /></button>
         ))}
       </span>
       {problems.length > 0 && (
@@ -297,7 +298,7 @@ function NewMenuForm({ names, needsMain, onCreate }: { names: string[]; needsMai
   return (
     <>
       {needsMain && (
-        <p><button type="button" className="btn-primary" onClick={() => onCreate('main')}>Crea il menu principale</button></p>
+        <p><button type="button" className="btn-primary" onClick={() => onCreate('main')}><Plus />Crea il menu principale</button></p>
       )}
       <details className="card">
         <summary>Aggiungi un altro menu</summary>
@@ -308,7 +309,7 @@ function NewMenuForm({ names, needsMain, onCreate }: { names: string[]; needsMai
             <span className="secondary">Un tecnico deve inserirlo nel layout del sito usando questo nome.</span>
           </label>
           {problem && <span className="field-problem" role="alert">{problem}</span>}
-          <div className="actions"><button type="submit" className="btn-secondary" disabled={!name.trim()}>Crea menu</button></div>
+          <div className="actions"><button type="submit" className="btn-secondary" disabled={!name.trim()}><Plus />Crea menu</button></div>
         </form>
       </details>
     </>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Power } from 'lucide-react'
 import type { ActivationOptions, ActivationProblem } from '../activation/activationPlan'
 import type { ActivationPreview } from '../activation/siteActivation'
 import type { Site } from '../repositories/repositorySelection'
@@ -155,7 +156,7 @@ export function SiteActivation({ api, site: { owner, name }, onActivated }: Site
         type="button" className="btn-primary" onClick={activate}
         disabled={isActivating || isUpdating || preview.problems.length > 0}
       >
-        {isActivating ? <><LoaderMark />Attivazione...</> : isNew ? 'Crea il sito' : 'Attiva Bro'}
+        {isActivating ? <LoaderMark /> : <Power />}{isActivating ? 'Attivazione...' : isNew ? 'Crea il sito' : 'Attiva Bro'}
       </button>
     </section>
   )

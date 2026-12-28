@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Plus, X } from 'lucide-react'
 import type { MenuItem } from '../../../site/bro/astro/contract'
 import { menuItemsForPages } from '../../content/menuTree'
 import { buildPageTree, flattenTree, lastSegment, type PageNode } from '../../content/pageTree'
@@ -52,9 +53,10 @@ export function AddPages({ items, language, onAdd, onCancel }: AddPagesProps) {
       {tree.length === 0 ? <p className="secondary">Non ci sono pagine da aggiungere.</p> : renderLevel(tree)}
       <div className="actions">
         <button type="button" className="btn-primary" disabled={chosen.size === 0} onClick={() => onAdd(menuItemsForPages(tree, chosen))}>
+          <Plus />
           {chosen.size === 0 ? 'Aggiungi' : `Aggiungi ${countText(chosen.size, 'pagina', 'pagine')}`}
         </button>
-        <button type="button" className="btn-secondary" onClick={onCancel}>Annulla</button>
+        <button type="button" className="btn-secondary" onClick={onCancel}><X />Annulla</button>
       </div>
     </div>
   )

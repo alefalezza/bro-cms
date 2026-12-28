@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { FilePlus, Link2, Unlink, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { PageView } from '../../content/contentView'
 import { pageAddress, slugify } from '../../content/pageDocument'
@@ -66,12 +67,12 @@ export function Translations({ page }: { page: PageView }) {
                 </span>
                 <span className="badges">
                   {translation
-                    ? <button type="button" className="btn-secondary" disabled={isLocked} onClick={() => unlink(translation.slug, language)}>Scollega</button>
+                    ? <button type="button" className="btn-secondary" disabled={isLocked} onClick={() => unlink(translation.slug, language)}><Unlink />Scollega</button>
                     : !isEditing && (
                       <>
-                        <button type="button" className="btn-secondary" disabled={isLocked || hasFailed} onClick={() => edit({ language, mode: 'create' })}>Crea traduzione</button>
+                        <button type="button" className="btn-secondary" disabled={isLocked || hasFailed} onClick={() => edit({ language, mode: 'create' })}><FilePlus />Crea traduzione</button>
                         {candidates.length > 0 && (
-                          <button type="button" className="btn-secondary" disabled={isLocked} onClick={() => edit({ language, mode: 'link' })}>Collega pagina esistente</button>
+                          <button type="button" className="btn-secondary" disabled={isLocked} onClick={() => edit({ language, mode: 'link' })}><Link2 />Collega pagina esistente</button>
                         )}
                       </>
                     )}
@@ -128,8 +129,8 @@ function NewTranslationForm({ page, language, isBlocked, onCancel }: NewTranslat
       <p className="secondary">La nuova pagina parte dalle sezioni di questa, con il testo ancora da tradurre.</p>
       {error !== null && <ErrorMessage error={error} />}
       <div className="actions">
-        <button type="submit" className="btn-primary" disabled={isLocked || isBlocked || !title.trim() || (!isHome && !name)}>Crea pagina</button>
-        <button type="button" className="btn-secondary" onClick={onCancel}>Annulla</button>
+        <button type="submit" className="btn-primary" disabled={isLocked || isBlocked || !title.trim() || (!isHome && !name)}><FilePlus />Crea pagina</button>
+        <button type="button" className="btn-secondary" onClick={onCancel}><X />Annulla</button>
       </div>
     </form>
   )
@@ -162,8 +163,8 @@ function LinkForm({ page, candidates, onClose }: { page: PageView; candidates: P
       </label>
       {error !== null && <ErrorMessage error={error} />}
       <div className="actions">
-        <button type="submit" className="btn-primary" disabled={isLocked || !chosen}>Collega</button>
-        <button type="button" className="btn-secondary" onClick={onClose}>Annulla</button>
+        <button type="submit" className="btn-primary" disabled={isLocked || !chosen}><Link2 />Collega</button>
+        <button type="button" className="btn-secondary" onClick={onClose}><X />Annulla</button>
       </div>
     </form>
   )

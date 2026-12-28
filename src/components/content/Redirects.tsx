@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { addressKey, findRedirectProblems, type Redirect, type RedirectProblem } from '../../../site/bro/astro/redirects-contract'
 import { redirectsPath, useContent } from './contentContext'
 import { redirectProblemText } from './contentText'
@@ -40,7 +41,7 @@ function RedirectForm({ saved }: { saved: Redirect[] }) {
         onCreate={(redirect) => change([...redirects, redirect])}
       />
       {redirects.length === 0 && <p className="secondary">Non ci sono ancora redirect.</p>}
-      <ul className="menu-items" aria-label="Redirect del sito">
+      <ul className="site-list" aria-label="Redirect del sito">
         {redirects.map((redirect, index) => (
           <li key={index}>
             <RedirectRow
@@ -71,14 +72,14 @@ function RedirectRow({ redirect, problems, isInactive, onChange, onDelete }: Red
     onChange({ ...others, ...destination })
   }
   return (
-    <div className="card menu-item redirect" role="group" aria-label={name}>
+    <div className="menu-item redirect" role="group" aria-label={name}>
       <input
         className="input" aria-label="Vecchio indirizzo" value={redirect.from} aria-invalid={problems.some((problem) => problem.startsWith('from-'))}
         onChange={(event) => onChange({ ...redirect, from: event.target.value.trim() })}
       />
       <span aria-hidden="true">→</span>
       <DestinationInput value={redirect} isInvalid={problems.includes('destination')} onChange={choose} />
-      <button type="button" className="btn-icon" title="Elimina" aria-label={`Elimina: ${name}`} onClick={onDelete}>✕</button>
+      <button type="button" className="btn-icon" title="Elimina" aria-label={`Elimina: ${name}`} onClick={onDelete}><Trash2 /></button>
       {problems.length > 0 && <span className="field-problem">{problems.map((problem) => redirectProblemText[problem]).join(' ')}</span>}
       {problems.length === 0 && isInactive && (
         <span className="secondary">Non attivo: a questo indirizzo c’è una pagina, e i visitatori vedono quella.</span>
@@ -121,7 +122,7 @@ function NewRedirectForm({ findProblems, onCreate }: { findProblems(redirect: Re
         <DestinationInput value={destination} isInvalid={problems.includes('destination')} onChange={setDestination} />
       </div>
       {problems.length > 0 && <span className="field-problem" role="alert">{problems.map((problem) => redirectProblemText[problem]).join(' ')}</span>}
-      <div className="actions"><button type="submit" className="btn-primary" disabled={!from}>Aggiungi redirect</button></div>
+      <div className="actions"><button type="submit" className="btn-primary" disabled={!from}><Plus />Aggiungi redirect</button></div>
     </form>
   )
 }

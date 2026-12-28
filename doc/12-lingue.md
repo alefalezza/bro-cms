@@ -30,7 +30,7 @@ In un sito creato da Bro non serve altro. Se l'aspetto delle pagine è stato per
 Comincia dalla pagina iniziale, così ogni lingua ha la propria.
 
 1. Apri la pagina da tradurre.
-2. Nel riquadro **Traduzioni**, accanto alla lingua, premi **Crea traduzione**.
+2. Sotto **Traduzioni**, accanto alla lingua, premi **Crea traduzione**.
 3. Scrivi il **Titolo** nella nuova lingua e controlla l'**Indirizzo**. Per la pagina iniziale l'indirizzo è fisso.
 4. Premi **Crea pagina**.
 5. Traduci i testi: la nuova pagina è una copia di quella di partenza.

@@ -16,7 +16,7 @@ export function DestinationInput({ value: { slug: chosen, url = '' }, isInvalid,
   return (
     <>
       <select
-        className="input" aria-label="Destinazione" value={chosen ?? ''}
+        aria-invalid={isInvalid && chosen !== undefined} className="input" aria-label="Destinazione" value={chosen ?? ''}
         onChange={({ target }) => onChange(target.value ? { slug: target.value } : { url: '' })}
       >
         <option value="">Altro indirizzo</option>

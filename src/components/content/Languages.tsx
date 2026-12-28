@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Languages as LanguagesIcon, Pencil, Plus, PowerOff, Save, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { findTranslationConflicts, isLanguageCode, languageOf, parseLanguages, type LanguageSettings } from '../../../site/bro/astro/languages'
 import { CmsError } from '../../cmsError'
@@ -18,6 +19,7 @@ export function Languages() {
   const [isEditing, setIsEditing] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const [isTurningOff, setIsTurningOff] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(false)
   useEffect(() => {
@@ -29,11 +31,14 @@ export function Languages() {
     if (!window.confirm(turnOffQuestion)) return
     setMessage(null)
     setError(null)
+    setIsTurningOff(true)
     try {
       await run({ type: 'change-languages', languages: null })
       setMessage('Lingue disattivate. La pubblicazione parte subito.')
     } catch (cause) {
       setError(cause)
+    } finally {
+      setIsTurningOff(false)
     }
   }
   const settings = languages === 'invalid' ? null : languages
@@ -77,9 +82,10 @@ export function Languages() {
         : (
           <div className="actions">
             <button ref={editButton} type="button" className="btn-primary" disabled={isLocked} onClick={() => { setMessage(null); setError(null); setIsEditing(true) }}>
+              {settings ? <Pencil /> : <LanguagesIcon />}
               {settings ? 'Modifica le lingue' : languages === 'invalid' ? 'Imposta di nuovo le lingue' : 'Attiva le lingue'}
             </button>
-            {languages !== null && <button type="button" className="btn-danger" disabled={isLocked} onClick={turnOff}>Disattiva le lingue</button>}
+            {languages !== null && <button type="button" className="btn-danger" disabled={isLocked} onClick={turnOff}>{isTurningOff ? <LoaderMark /> : <PowerOff />}Disattiva le lingue</button>}
           </div>
         )}
       {(languages !== null || isEditing) && <LayoutHelp />}
@@ -162,10 +168,10 @@ function LanguagesForm({ initial, onClose }: LanguagesFormProps) {
             <button
               type="button" className="btn-secondary" aria-label={`Togli ${code ? languageText(code) : `lingua ${index + 2}`}`}
               onClick={() => { edited(); setOthers(others.filter((other) => other.key !== key)); addButton.current?.focus() }}
-            >Togli</button>
+            ><Trash2 />Togli</button>
           </div>
         ))}
-        <button ref={addButton} type="button" className="btn-secondary" onClick={() => { edited(); setOthers([...others, { key: nextKey.current++, code: '' }]) }}>Aggiungi lingua</button>
+        <button ref={addButton} type="button" className="btn-secondary" onClick={() => { edited(); setOthers([...others, { key: nextKey.current++, code: '' }]) }}><Plus />Aggiungi lingua</button>
       </fieldset>
 
       <div>
@@ -193,8 +199,8 @@ function LanguagesForm({ initial, onClose }: LanguagesFormProps) {
       {problem && <p className="field-problem" role="alert">{problem}</p>}
       {error !== null && <Refusal error={error} settings={refused} baseUrl={baseUrl} onUnlink={unlink} />}
       <div className="actions">
-        <button type="submit" className="btn-primary">{isSaving ? <><LoaderMark />Salvataggio...</> : 'Salva lingue'}</button>
-        <button type="button" className="btn-secondary" onClick={() => onClose(null)}>Annulla</button>
+        <button type="submit" className="btn-primary">{isSaving ? <LoaderMark /> : <Save />}{isSaving ? 'Salvataggio...' : 'Salva lingue'}</button>
+        <button type="button" className="btn-secondary" onClick={() => onClose(null)}><X />Annulla</button>
       </div>
     </form>
   )

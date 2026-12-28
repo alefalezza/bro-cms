@@ -8,13 +8,13 @@ Se il sito ha [più lingue](12-lingue.md), sopra l'elenco scegli la lingua da mo
 
 ## Creare una pagina
 
-1. Premi **Nuova pagina**.
+1. Premi **Nuova pagina**: si apre una schermata con il solo modulo. **Annulla** riporta all'elenco.
 2. Scrivi il **Titolo**.
 3. In **Sotto** scegli il primo livello o una pagina superiore.
 4. Controlla l'**Indirizzo**. Bro lo ricava dal titolo: "Perché noi" diventa `perche-noi`.
 5. Premi **Crea pagina**.
 
-Per una sottopagina puoi anche premere **+** accanto alla pagina superiore.
+Per una sottopagina puoi anche premere **Aggiungi sottopagina**, l'icona accanto alla pagina superiore.
 
 L'indirizzo ammette lettere minuscole senza accenti, numeri e trattini.
 
@@ -37,9 +37,11 @@ Un campo mancante o sbagliato è segnalato accanto al campo. La bozza viene salv
 
 ## Anteprima
 
-Premi **Mostra anteprima** per vedere la pagina con le modifiche non ancora pubblicate, con componenti, stili e menu del sito.
+L'anteprima mostra la pagina con le modifiche non ancora pubblicate, con componenti, stili e menu del sito.
 
-- **Computer** e **Telefono** cambiano la larghezza.
+- In una finestra larga è già aperta accanto alla pagina. Se non ti serve, premi **Chiudi anteprima** (la **X**): resta chiusa finché non torni all'elenco delle pagine.
+- In una finestra stretta, o sul telefono, premi **Mostra anteprima**: copre la pagina finché non la chiudi.
+- Le icone **Computer** e **Telefono** cambiano la larghezza.
 - I link ad altre pagine di Bro si possono seguire; **Torna alla pagina** riporta indietro.
 - Alcune parti, che richiedono la costruzione completa del sito, si vedono solo online: Bro le elenca in **Alcune parti si vedranno solo nel sito pubblicato**.
 

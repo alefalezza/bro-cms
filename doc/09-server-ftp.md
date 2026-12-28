@@ -4,7 +4,7 @@ Invece di GitHub Pages puoi usare un hosting tradizionale che accetta file via F
 
 ## Cambiare destinazione
 
-In **Pubblicazione**, nel riquadro **Destinazione**, premi **Cambia destinazione** e scegli **Server FTP**.
+In **Pubblicazione**, sotto **Destinazione**, premi **Cambia destinazione** e scegli **Server FTP**.
 
 | Campo | Cosa scrivere | Esempio |
 | --- | --- | --- |

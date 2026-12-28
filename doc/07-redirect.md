@@ -14,7 +14,7 @@ Sono utili, per esempio, quando sostituisci un vecchio sito. In **Redirect**:
 2. in **Destinazione** scegli una pagina oppure **Altro indirizzo**;
 3. premi **Aggiungi redirect**.
 
-Come le pagine, i redirect vanno online solo dopo la pubblicazione. Il pulsante **✕** di un redirect lo elimina senza chiedere conferma.
+Come le pagine, i redirect vanno online solo dopo la pubblicazione. Il cestino di un redirect, **Elimina**, lo elimina senza chiedere conferma.
 
 Il vecchio indirizzo non può contenere spazi o parametri: `/pagina.php?id=3` non si può reindirizzare.
 

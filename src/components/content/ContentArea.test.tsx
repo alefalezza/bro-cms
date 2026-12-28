@@ -2,7 +2,7 @@
 
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pagesWorkflow, projectCommands } from '../../activation/pagesWorkflow'
 import { CmsError } from '../../cmsError'
 import { page, workflowRun } from '../../test/fakeSite'
@@ -13,7 +13,7 @@ vi.mock('../../preview/previewClient', () => ({ createPreviewClient: (): Preview
 // jsdom has no layout, so sizes never change.
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
-import { openContentArea as open, publish } from '../../test/openContentArea'
+import { goBack, openContentArea as open, publish, resizeWindow } from '../../test/openContentArea'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
@@ -32,19 +32,85 @@ describe('Site sections', () => {
   })
 })
 
+describe('Menu of the Site', () => {
+  it('stays open in every section once the User asks for it, until it is reduced', async () => {
+    open('pages', { [about]: page('Chi siamo') })
+    await userEvent.click(await screen.findByRole('button', { name: 'Tieni aperto il menu' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Redirect' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Riduci il menu' }))
+
+    expect(screen.getByRole('button', { name: 'Tieni aperto il menu' })).toBeTruthy()
+  })
+
+  it('has only icons with a tooltip on a telephone, also when it was kept open', async () => {
+    open('pages', { [about]: page('Chi siamo') })
+    await userEvent.click(await screen.findByRole('button', { name: 'Tieni aperto il menu' }))
+    resizeWindow(400)
+
+    expect(screen.queryByRole('button', { name: /il menu$/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Redirect' }).title).toBe('Redirect')
+  })
+})
+
 describe('Page editing', () => {
   it('creates a Page from its title, adds a section, and publishes it', async () => {
     const { files } = open('')
     await userEvent.click(await screen.findByRole('button', { name: 'Nuova pagina' }))
     await userEvent.type(screen.getByLabelText('Titolo'), 'Perché noi')
     await userEvent.click(screen.getByRole('button', { name: 'Crea pagina' }))
-    await userEvent.selectOptions(await screen.findByLabelText(/Aggiungi una sezione/), 'Testo')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi una sezione' }))
+    await userEvent.selectOptions(screen.getByLabelText('Tipo di sezione'), 'Testo')
     await userEvent.type(screen.getByRole('textbox', { name: /^Testo/ }), 'Ciao')
     await publish()
 
     expect(JSON.parse(files['bro/pages/perche-noi.json'])).toMatchObject({
       title: 'Perché noi', layout: 'standard', areas: { main: [{ type: 'text', body: 'Ciao' }] },
     })
+  })
+
+  it('shows only the form while a Page is created, and the list again when the User cancels', async () => {
+    open('pages', { [about]: page('Chi siamo') })
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova pagina' }))
+
+    expect(screen.getByLabelText('Titolo')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /^Chi siamo/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(screen.getByRole('link', { name: /^Chi siamo/ })).toBeTruthy()
+    expect(screen.queryByLabelText('Titolo')).toBeNull()
+  })
+
+  it('leads back to the list, not to the form, from a Page just created', async () => {
+    open('pages')
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuova pagina' }))
+    await userEvent.type(screen.getByLabelText('Titolo'), 'Contatti')
+    await userEvent.click(screen.getByRole('button', { name: 'Crea pagina' }))
+    await screen.findByLabelText(/Titolo della pagina/)
+    await goBack()
+
+    expect(await screen.findByRole('link', { name: /^Contatti/ })).toBeTruthy()
+  })
+
+  it('opens the form of a new Page from its own address, with the proposed position', async () => {
+    open('pages/_new?sotto=servizi&nome=consulenza', { 'bro/pages/servizi/altro.json': page('Altro') })
+    await userEvent.type(await screen.findByLabelText('Titolo'), 'Chi ti aiuta')
+
+    expect(screen.getByText('La pagina sarà pubblicata in /servizi/consulenza/')).toBeTruthy()
+    expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Pagine')
+  })
+
+  it('offers the types of section only when asked, and leads to the new section', async () => {
+    open('pages/chi-siamo', { [about]: page('Chi siamo') })
+    const add = () => screen.getByRole('button', { name: 'Aggiungi una sezione' })
+    await screen.findByLabelText(/Titolo della pagina/)
+    expect(screen.queryByLabelText('Tipo di sezione')).toBeNull()
+    await userEvent.click(add())
+    await userEvent.click(screen.getByRole('button', { name: 'Annulla' }))
+    expect(document.activeElement).toBe(add())
+    await userEvent.click(add())
+    await userEvent.selectOptions(screen.getByLabelText('Tipo di sezione'), 'Testo')
+
+    expect(screen.queryByLabelText('Tipo di sezione')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Testo/, expanded: true }))
   })
 
   it('explains that the address is used by a developer page', async () => {
@@ -168,7 +234,8 @@ describe('Page editing', () => {
     const definition = { layouts: [{ name: 'standard', label: 'Standard', areas: [{ name: 'main', label: 'Main' }] }],
       sections: [{ type: 'quote', label: 'Citazione', fields: [{ name: 'large', label: 'Grande', type: 'boolean', required: true }] }] }
     const { files } = open('pages/chi-siamo', { [about]: page('Chi siamo'), 'bro/sections.json': JSON.stringify(definition) })
-    await userEvent.selectOptions(await screen.findByLabelText(/Aggiungi una sezione/), 'Citazione')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aggiungi una sezione' }))
+    await userEvent.selectOptions(screen.getByLabelText('Tipo di sezione'), 'Citazione')
     await publish()
 
     expect(JSON.parse(files[about]).areas.main).toMatchObject([{ type: 'quote', large: false }])
@@ -233,6 +300,101 @@ describe('Page preview', () => {
     expect(screen.queryByRole('alert')).toBeNull()
 
     expect((await frame()).srcdoc).toContain('ok')
+  })
+
+  describe('beside the editor', () => {
+    const files = { [about]: page('Chi siamo') }
+    const preview = () => screen.queryByRole('region', { name: 'Anteprima' })
+    const button = (name: string) => screen.getByRole('button', { name })
+    beforeEach(() => { renderPreview.mockResolvedValue({ html: '<p>ok</p>', address: '/', usesTailwind: false, notices: [] }) })
+
+    it('is already open in a wide window, without taking the focus', async () => {
+      open('pages/chi-siamo', files, 1200)
+      await screen.findByLabelText(/Titolo della pagina/)
+
+      expect(preview()).toBeTruthy()
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it('stays closed after the User closes it and continues to edit', async () => {
+      open('pages/chi-siamo', files, 1200)
+      const title = await screen.findByLabelText(/Titolo della pagina/)
+      await userEvent.click(button('Chiudi anteprima'))
+      await userEvent.type(title, '!')
+      await screen.findByLabelText('1 da pubblicare')
+
+      expect(preview()).toBeNull()
+    })
+
+    it('stays closed, without taking the focus, when the User follows a translation', async () => {
+      const translated = (title: string) => JSON.stringify({ ...JSON.parse(page(title)), translationGroup: 'g' })
+      open('pages/chi-siamo', {
+        'bro/config.json': '{"version":"1.0.0","websiteName":"Site","framework":"astro","languages":{"default":"it","others":["en"]}}',
+        [about]: translated('Chi siamo'), 'bro/pages/en/about.json': translated('About'),
+      }, 1200)
+      await userEvent.click(await screen.findByRole('button', { name: 'Chiudi anteprima' }))
+      expect(document.activeElement).toBe(button('Mostra anteprima'))
+      await userEvent.click(screen.getByRole('link', { name: 'About' }))
+      await screen.findByDisplayValue('About')
+
+      expect(preview()).toBeNull()
+      expect(document.activeElement).not.toBe(button('Mostra anteprima'))
+    })
+
+    it('follows the width of the window until the User chooses', async () => {
+      open('pages/chi-siamo', files, 1199)
+      await screen.findByLabelText(/Titolo della pagina/)
+      expect(preview()).toBeNull()
+      resizeWindow(1200)
+      expect(preview()).toBeTruthy()
+      resizeWindow(1199)
+      expect(preview()).toBeNull()
+
+      await userEvent.click(button('Mostra anteprima'))
+      expect(document.activeElement).toBe(button('Chiudi anteprima'))
+      resizeWindow(1200)
+      resizeWindow(1199)
+      expect(preview()).toBeTruthy()
+    })
+
+    it('changes the width of the Page with the device chosen by name', async () => {
+      open('pages/chi-siamo', files, 1200)
+      const width = async () => (await frame()).parentElement!.style.width
+      expect(await width()).toBe('1280px')
+      expect(button('Computer').getAttribute('aria-pressed')).toBe('true')
+      await userEvent.click(button('Telefono'))
+
+      expect(await width()).toBe('390px')
+      expect(button('Telefono').getAttribute('aria-pressed')).toBe('true')
+      expect(button('Computer').getAttribute('aria-pressed')).toBe('false')
+    })
+  })
+})
+
+describe('Buttons', () => {
+  const cards = { id: 'a', type: 'cards', items: [{ title: 'Uno' }] }
+  const text = { id: 'b', type: 'text', body: 'x' }
+  const files = {
+    [about]: page('Chi siamo', [cards, text]), 'bro/pages/chi-siamo/storia.json': page('Storia'),
+    'bro/navigation.json': '[{"name":"main","pageTree":[{"label":"A","url":"/a/","children":[{"label":"B","url":"/b/","children":[]}]}]}]',
+  }
+
+  it.each([
+    ['the list of Pages', 'pages', 'Nuova pagina'],
+    ['the form of a new Page', 'pages/_new', 'Crea pagina'],
+    ['the editor of a Page', 'pages/chi-siamo', 'Elimina pagina'],
+    ['the menu editor', 'menus', 'Aggiungi voce'],
+  ])('of %s have an icon and a name, also shown by the pointer when there is no text', async (_screen, path, expected) => {
+    renderPreview.mockResolvedValue({ html: '<p>ok</p>', address: '/', usesTailwind: false, notices: [] })
+    open(path, files, 1200)
+    await screen.findByRole('button', { name: expected, hidden: true })
+    for (const closed of screen.queryAllByRole('button', { name: /^(Schede|Testo)/, expanded: false })) await userEvent.click(closed)
+    if (path === 'pages/chi-siamo') expect(screen.getByRole('button', { name: 'Grassetto' })).toBeTruthy()
+    const buttons = screen.getAllByRole('button', { hidden: true })
+
+    expect(buttons.filter((button) => !button.querySelector('svg'))).toEqual([])
+    expect(screen.getAllByRole('button', { name: /\S/, hidden: true })).toEqual(buttons)
+    expect(buttons.filter((button) => !button.textContent && !button.title)).toEqual([])
   })
 })
 
@@ -363,6 +525,8 @@ describe('Redirects', () => {
     expect(await screen.findByLabelText('1 da correggere')).toBeTruthy()
     expect(row('/chi-siamo/').getByText(/^Non attivo/)).toBeTruthy()
     expect(row('/a/').getByText(/^Scegli una pagina/)).toBeTruthy()
+    expect(row('/a/').getByLabelText('Destinazione').getAttribute('aria-invalid')).toBe('true')
+    expect(row('/chi-siamo/').getByLabelText('Destinazione').getAttribute('aria-invalid')).toBe('false')
   })
 
   it('must be saved before a Page moves or is discarded, so that a retry does not undo it', async () => {

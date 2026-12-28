@@ -210,15 +210,19 @@ describe('Pages by language', () => {
     expect(files[file('en/contact')]).toBeDefined()
   })
 
-  it('closes the form of a new Page when another language is shown', async () => {
+  it('offers to make a missing Page the home of its language, at the first level', async () => {
+    open('pages?lingua=en', { ...three, [file('en/services/a')]: page('A') })
+    await click('Crea pagina /en/services/')
+
+    expect(await screen.findByLabelText('È la pagina iniziale in inglese')).toBeTruthy()
+  })
+
+  it('returns to the language of the list when a new Page is cancelled', async () => {
     open('pages?lingua=en', pages)
     await click('Nuova pagina')
-    await userEvent.click(within(screen.getByRole('navigation', { name: 'Lingua' })).getByRole('link', { name: 'Italiano' }))
-    expect(screen.queryByLabelText('Titolo')).toBeNull()
-    await click('Nuova pagina')
-    await userEvent.type(screen.getByLabelText('Titolo'), 'Contatti')
+    await click('Annulla')
 
-    expect(screen.getByText('La pagina sarà pubblicata in /contatti/')).toBeTruthy()
+    expect(await screen.findByRole('link', { name: /^About/ })).toBeTruthy()
   })
 
   it('shows the default language when the address names an unknown one', async () => {
