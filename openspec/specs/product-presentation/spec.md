@@ -120,3 +120,17 @@ The five reasons SHALL appear in a row that scrolls sideways, by touch, with the
 #### Scenario: Start of the row
 - **WHEN** the first reason is in view and the person selects "Motivo precedente"
 - **THEN** the row moves to the last reason
+
+### Requirement: Colors of the features
+The icons of the features SHALL take the five colors of the logo in turn. The blocks and their texts SHALL keep the same colors for all the features.
+
+#### Scenario: List of features
+- **WHEN** a person looks at the list of features in one or three columns
+- **THEN** adjacent icons have different colors of the logo, and only the icons differ in color
+
+### Requirement: Privacy and contact
+Before its final invitation to start, the page SHALL have a section that says that Bro uses no cookies, collects no statistics or personal data, and shows no advertising. The section SHALL invite people to say on GitHub whether they use Bro, which features they would like, and which bugs they found, with a link that opens the issues of the project in a new browser tab, and SHALL say that messages there are public.
+
+#### Scenario: Writing to the project
+- **WHEN** a person selects "Scrivici su GitHub"
+- **THEN** the issues of Bro open on GitHub in a new tab and the presentation stays open
