@@ -91,3 +91,10 @@ When a Page leaves an address that a published redirect used, by moving again or
 #### Scenario: Page moved on
 - **WHEN** the User moves that Page to A and then to C
 - **THEN** both A and B lead to C
+
+### Requirement: Explanation of an invalid old address
+The system SHALL ask for the part of the old address that follows the address of the Site, not the domain.
+
+#### Scenario: Site in a folder
+- **WHEN** the User enters an invalid old address
+- **THEN** the message says to write what follows the address of the Site, without repeating its folder
