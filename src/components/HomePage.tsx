@@ -26,9 +26,9 @@ const reasons = [
 ]
 
 const steps = [
-  { title: 'Connetti', text: 'Crei un token su GitHub, con nome e permessi già compilati, e scegli i repository da gestire.' },
+  { title: 'Connetti', text: 'Crei un token su GitHub, con nome e permessi già compilati, devi solo scegliere i repository da gestire.' },
   { title: 'Modifica', text: <>Parti da un repository vuoto o dal tuo sito {astro}, dalla versione 5 in poi. Le modifiche restano nel tuo browser finché non decidi tu.</> },
-  { title: 'Pubblica', text: 'Un clic, un commit: GitHub costruisce il sito e lo mette online. Solo la prima volta attivi GitHub Pages nelle impostazioni del repository.' },
+  { title: 'Pubblica', text: <>Un clic: GitHub costruisce il sito e lo mette online. <br />Attivi GitHub Pages nelle impostazioni del repository e sei pronto a pubblicare.</> },
 ]
 
 const audiences = [
@@ -85,8 +85,8 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
       <div className="home-top">
         <div className="home-width">
           <div>
-            <h1>Il CMS che ti dà una mano, <em>non un canone</em>.</h1>
-            <p className="home-lead">Bro è un CMS gratuito e open source per siti statici, che funziona interamente nel tuo bro...wser. <br /> Puoi modificare <strong>pagine</strong> e <strong>menu</strong>, gestire i <strong>redirect</strong> e i contenuti <strong>multilingua</strong>: GitHub li mette online automaticamente. Niente server, niente database, niente abbonamenti.</p>
+            <h1>Il CMS che ti dà una mano, <em>con leggerezza</em>.</h1>
+            <p className="home-lead">Bro è un CMS gratuito e open source per siti statici, che funziona interamente nel tuo bro...wser: clicca e usalo! <br /> Puoi modificare <strong>pagine</strong> e <strong>menu</strong>, gestire i <strong>redirect</strong> e i contenuti <strong>multilingua</strong>: GitHub li mette online automaticamente. Niente server, niente database, niente abbonamenti.</p>
             <div className="actions">
               {mainAction}
               <a href={guideUrl} target="_blank" rel="noreferrer">Leggi la guida</a>
@@ -122,7 +122,7 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
 
       <section className="home-end">
         <h2>Pronto, bro?</h2>
-        <p>Il tuo sito ti aspetta. Il conto no.</p>
+        <p>Il tuo sito ti aspetta.</p>
         {mainAction}
       </section>
 
