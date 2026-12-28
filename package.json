@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@astrojs/compiler": "^4.0.0",
+    "@fontsource/outfit": "^6.0.0",
     "@octokit/oauth-app": "^8.0.3",
     "@octokit/rest": "^22.0.1",
     "@tailwindcss/browser": "^4.3.5",

@@ -30,7 +30,6 @@
 .avatar { width:32px; height:32px; border-radius:50%; background:var(--color-surface-alt); }
 
 .app-main { width:100%; max-width:860px; margin:0 auto; padding:2rem 1.5rem; }
-.app-main.login { max-width:560px; }
 .page-heading { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin:.5rem 0 1.25rem; }
 
 /* Blocks: each draws a line above itself, and only the last of a group also draws one below. */
@@ -40,10 +39,30 @@
 
 .secondary { color:var(--color-text-secondary); font-size:.875rem; }
 
+.app-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.25rem 1.5rem; margin-top:auto; padding:.75rem 1.5rem; border-top:1px solid var(--color-border); font-size:.875rem; }
+.app-footer img { width:1.5rem; height:1.5rem; }
+.app-footer a { display:inline-flex; align-items:center; gap:.4em; padding-block:.25rem; font-weight:400; color:var(--color-text-secondary); }
+.app-footer a:hover { color:var(--color-text); }
+.app-footer svg { width:1.1em; height:1.1em; }
+/* In one row its height is known, so that the menu of a Site can leave room for it. */
+@media (min-width:768px) {
+  .app { --footer-height:3.25rem; }
+  .app-footer { height:var(--footer-height); padding-block:0; }
+}
+
+.dialog { width:min(560px, calc(100vw - 2rem)); max-height:calc(100dvh - 2rem); padding:1.5rem; overflow-y:auto; overscroll-behavior:contain; border:1px solid var(--color-border); border-radius:12px; background:var(--color-bg); color:var(--color-text); box-shadow:0 1rem 3rem rgb(0 0 0 / .25); }
+.dialog::backdrop { background:rgb(30 41 59 / .55); }
+.dialog > .btn-icon { float:right; background:none; }
+.dialog > .btn-icon:hover { background:var(--color-primary-soft); }
+/* It takes the focus only to be read first. */
+.dialog > h2:focus { outline:none; }
+@media (max-width:479px) { .dialog { padding:1rem; } }
+
 .login-steps { padding-left:1.25rem; margin-bottom:1.5rem; }
-.login-steps li { margin-bottom:.5rem; }
+.login-steps li { margin-bottom:.5rem; overflow-wrap:anywhere; }
 .login label { display:block; margin-bottom:.5rem; font-weight:500; }
 .login .btn-primary, .login .error-message { margin-top:1rem; }
+.login > :last-child { margin-bottom:0; }
 
 /* The transparent border appears only in forced-colors mode, where browsers draw it. */
 .input { width:100%; padding:.65rem .85rem; border:1px solid transparent; border-radius:8px; font:inherit; background-color:var(--color-field); color:var(--color-text); transition:background-color .15s; }
@@ -68,10 +87,11 @@
 :is(.btn-primary, .btn-secondary, .btn-danger, .btn-icon, .btn-tool):hover:not(:disabled) { background:var(--color-button-hover); }
 .btn-danger:hover:not(:disabled) { background:var(--color-button-danger-hover); }
 :is(.header-icon, .section-toggle):hover:not(:disabled) { background:var(--color-primary-soft); }
-.btn-primary:enabled, .btn-tool[aria-pressed="true"], .btn-tool[aria-pressed="true"]:hover { background:var(--color-primary); }
-.btn-primary:hover:enabled { background:var(--color-primary-hover); }
+.btn-primary:not(:disabled), .btn-tool[aria-pressed="true"], .btn-tool[aria-pressed="true"]:hover { background:var(--color-primary); }
+.btn-primary:hover:not(:disabled) { background:var(--color-primary-hover); }
 :is(.btn-primary, .btn-secondary, .btn-danger, .btn-tool):disabled { opacity:.55; cursor:not-allowed; }
-a.btn-icon:hover { color:var(--color-text); text-decoration:none; }
+a.btn-primary { color:var(--color-text); }
+a:is(.btn-primary, .btn-icon):hover { color:var(--color-text); text-decoration:none; }
 .btn-icon:disabled { opacity:.35; cursor:not-allowed; }
 /* The icon before the text, or the symbol of the logo that replaces it. */
 :is(.btn-primary, .btn-secondary, .btn-danger, .btn-icon, .btn-tool, .section-toggle) > svg { flex:none; width:1.1em; height:1.1em; margin:0; }
@@ -134,8 +154,8 @@ h4 { font-size:1rem; }
 .site-content { max-width:812px; margin:0 auto; overflow-wrap:break-word; }
 .site-content:has(.with-preview) { max-width:1752px; }
 @media (min-width:768px) {
-  /* At least as tall as the window, without the header and the padding, so that the button of the menu is at the bottom. */
-  .site-layout { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:1.5rem; min-height:calc(100vh - 8.25rem); }
+  /* At least as tall as the window, without the header, the footer, and the padding, so that the button of the menu is at the bottom. */
+  .site-layout { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:1.5rem; min-height:calc(100vh - 8.25rem - var(--footer-height)); }
   .site-nav { --open:13rem; --closed:2.75rem; --edge:0 0 0 .75rem var(--color-bg), 1px 0 0 .75rem var(--color-border); position:relative; flex-flow:column; align-items:stretch; width:var(--open); margin:0; }
   .site-nav-sections { display:flex; flex-direction:column; gap:.25rem; }
   /* The links cut the names that do not fit. */
@@ -294,3 +314,91 @@ details.card > summary + * { margin-top:1rem; }
 .language-choice > label + label { order:1; flex-basis:100%; }
 .code { max-width:100%; margin:.75rem 0 0; padding:.75rem 1rem; overflow-x:auto; border-radius:6px; background:var(--color-surface); font-size:.8rem; }
 .notice > .site-list { margin-bottom:0; }
+
+/* The presentation. Only here there are gradients, taken from the logo. */
+.home {
+  /* Darker than the logo, whose yellow could not be read as text. */
+  --gradient-primary:linear-gradient(135deg, #c2410c, #e11d48 35%, #9333ea 70%, #0e7490);
+  --gradient-soft:linear-gradient(135deg, rgb(251 191 36 / .12), rgb(244 63 94 / .1) 35%, rgb(168 85 247 / .1) 70%, rgb(6 182 212 / .12));
+  --font-title:'Outfit', 'Inter', system-ui, sans-serif;
+  overflow-wrap:break-word;
+}
+.home-width { width:100%; max-width:calc(1080px + 3rem); margin:0 auto; padding:0 1.5rem; }
+.home p { max-width:58ch; }
+.home :is(h1, h2) { font-family:var(--font-title); font-weight:900; letter-spacing:-.02em; line-height:1.1; text-wrap:balance; }
+.home h1 { font-size:clamp(2.25rem, 6vw, 4rem); }
+.home h2 { font-size:clamp(1.75rem, 4vw, 2.5rem); }
+.home .dialog h2 { margin-bottom:1rem; font-size:1.6rem; }
+.home h1 em { font-style:normal; }
+.home-top { padding:2.5rem 0 3rem; background:linear-gradient(transparent 55%, var(--color-bg)), radial-gradient(60rem 32rem at 85% 10%, rgb(168 85 247 / .1), transparent 70%), radial-gradient(50rem 30rem at 5% 0, rgb(251 191 36 / .12), transparent 70%), radial-gradient(50rem 30rem at 60% 110%, rgb(6 182 212 / .1), transparent 70%); }
+.home-top > .home-width { display:grid; gap:2rem; align-items:center; }
+.home-top .home-lead { margin:1.25rem 0 1.5rem; font-size:1.15rem; }
+.home-top .actions { gap:1rem 1.5rem; }
+/* Keeps the button in view on the smallest telephones. */
+@media (max-width:479px) {
+  .home-top { padding-top:1.5rem; }
+  .home-top .home-lead { margin-block:1rem; font-size:1.05rem; }
+}
+.home-top .secondary { margin:1.25rem 0 0; }
+.home .btn-primary { padding:.75rem 1.4rem; font-size:1.05rem; }
+.home-illustration { width:min(100%, 18rem); justify-self:center; }
+.home > section.home-width { padding-block:3rem; }
+.home > section > h2 { margin-bottom:2rem; }
+.home h3 { margin-bottom:.35rem; }
+.home h3 + p { margin:0; }
+.home-reasons { display:grid; gap:2rem; }
+.home-reasons svg { display:block; width:2rem; height:2rem; margin-bottom:.75rem; color:var(--color-primary-text); }
+.home-steps { --number:3.5rem; list-style:none; margin:0; padding:0; counter-reset:step; }
+.home-steps li { position:relative; padding:0 0 2.5rem calc(var(--number) + 1rem); counter-increment:step; }
+.home-steps li:last-child { padding-bottom:1.5rem; }
+.home-steps li::before { content:counter(step); position:absolute; left:0; top:0; width:var(--number); font:900 3rem/1 var(--font-title); text-align:center; }
+/* One line joins the numbers and ends with the green dot of the logo. */
+.home-steps li::after { content:""; position:absolute; left:calc(var(--number) / 2 - 1px); top:3.5rem; bottom:.5rem; border-left:2px solid var(--color-border); }
+.home-steps li:last-child::after { width:.9rem; height:.9rem; left:calc(var(--number) / 2 - .45rem); bottom:auto; border:0; border-radius:50%; background:var(--color-primary); }
+.home-audiences { display:grid; gap:2rem; }
+.home-audiences ul { margin:.75rem 0 0; padding-left:1.25rem; }
+.home-audiences li { margin-bottom:.6rem; }
+.home-audiences li::marker { color:var(--color-primary-text); }
+.home-end { padding:4rem 1.5rem; background:var(--gradient-soft); text-align:center; }
+.home > .home-end > h2 { margin-bottom:.5rem; }
+.home-end > p { max-width:none; margin:0 0 1.5rem; font-size:1.15rem; }
+@media not (forced-colors:active) {
+  .home h1 em, .home-steps li::before { background:var(--gradient-primary); background-clip:text; color:transparent; }
+}
+@media (forced-colors:active) {
+  .home-steps li:last-child::after { box-sizing:border-box; border:.45rem solid CanvasText; }
+}
+@media (min-width:640px) {
+  .home-reasons { grid-template-columns:1fr 1fr; gap:2.5rem 3rem; }
+}
+@media (min-width:768px) {
+  .home-top { padding:4rem 0; }
+  .home-top > .home-width { grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); gap:3rem; }
+  .home-illustration { width:min(100%, 24rem); }
+  .home-audiences { grid-template-columns:1fr 1fr; gap:3rem; }
+  .home-audiences > div + div { padding-left:3rem; border-left:1px solid var(--color-border); }
+  .home-steps { display:grid; grid-template-columns:repeat(3, 1fr); gap:2.5rem; }
+  .home-steps li, .home-steps li:last-child { padding:4rem 0 0; }
+  .home-steps li::before { width:auto; }
+  .home-steps li::after { left:3rem; right:-1.5rem; top:1.5rem; bottom:auto; border-left:0; border-top:2px solid var(--color-border); }
+  .home-steps li:last-child::after { left:3rem; right:auto; top:1.1rem; }
+}
+/* Six parts: three reasons in the first row, two in the second. */
+@media (min-width:1024px) {
+  .home-reasons { grid-template-columns:repeat(6, 1fr); }
+  .home-reasons > div { grid-column:span 2; }
+  .home-reasons > div:nth-child(n + 4) { grid-column:span 3; }
+}
+/* Once, in about 1.5 seconds: the outline, the page, the green dot. */
+@media (prefers-reduced-motion:no-preference) {
+  .home-outline { stroke-dasharray:100; animation:home-outline .8s ease-out both; }
+  .home-block { animation:home-block .35s ease-out both; }
+  rect.home-block:nth-of-type(1) { animation-delay:.5s; }
+  rect.home-block:nth-of-type(2) { animation-delay:.65s; }
+  rect.home-block:nth-of-type(3) { animation-delay:.75s; }
+  g.home-block { animation-delay:.9s; }
+  .home-dot { transform-box:fill-box; transform-origin:center; animation:home-dot .45s 1.1s cubic-bezier(.3, 1.8, .6, 1) both; }
+}
+@keyframes home-outline { from { stroke-dashoffset:100; } }
+@keyframes home-block { from { opacity:0; transform:translateY(3px); } }
+@keyframes home-dot { from { transform:scale(0); } }

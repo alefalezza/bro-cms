@@ -46,7 +46,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` serves Bro at `http://localhost:5173`. There is no backend: sign in with a GitHub token, as described in the [user guide](doc/02-primo-accesso.md), and use a test repository, because **Pubblica** writes to it.
+`pnpm dev` serves Bro at `http://localhost:5173`. There is no backend: Bro opens on its presentation, where **Connetti GitHub** asks for a GitHub token, as described in the [user guide](doc/02-primo-accesso.md). Use a test repository, because **Pubblica** writes to it.
 
 | Command | Purpose |
 | --- | --- |

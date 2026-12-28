@@ -17,7 +17,9 @@ The MVP has three editorial capabilities:
 
 Astro sites remain standard projects that developers edit freely. Bro is opt-in: it can be activated on an existing Astro site and manages only the Pages stored in its own files. Activation, local Assets, and publication exist only to make Page and Menu management work end to end.
 
-Activation and the section-based Page format are specified in `openspec/specs/site-activation` and `openspec/specs/astro-adapter`. Page editing, Menu editing, and publishing are specified in `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`. The header and the sections of a Site are specified in `openspec/specs/site-navigation`.
+Activation and the section-based Page format are specified in `openspec/specs/site-activation` and `openspec/specs/astro-adapter`. Page editing, Menu editing, and publishing are specified in `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`. The header, the footer, and the sections of a Site are specified in `openspec/specs/site-navigation`.
+
+Without a session Bro shows its presentation, where User connects GitHub; connected Users find it at `#/about`. Its claims must stay true: a change that makes one false also corrects `src/components/HomePage.tsx`. It is specified in `openspec/specs/product-presentation`.
 
 A Site can offer its Pages and Menus in several languages. This is an option that User turns on; without it nothing changes. It is specified in `openspec/specs/site-languages`.
 

@@ -54,6 +54,8 @@ A sinistra (in alto, sul telefono) trovi le icone di cinque sezioni. Il menu si 
 
 I numeri accanto alle voci indicano problemi da correggere o modifiche da pubblicare. L'icona con nove quadrati in alto torna all'elenco dei siti.
 
+In fondo a ogni schermata trovi **Che cos'è Bro**, con la presentazione, **Guida** e **GitHub**, con il codice di Bro.
+
 ---
 
 Avanti: [Pagine](04-pagine.md)

@@ -14,20 +14,16 @@ import { CmsError } from '../cmsError'
 export function useGitHubAuth(cleanupSurfaces?: BrowserCleanupSurface) {
   const [token, setToken] = useState<string | null>(() => getStoredToken(localStorage))
   const [user, setUser] = useState<GitHubUser | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
 
-  const login = useCallback(async (personalAccessToken: string) => {
-    setIsLoading(true)
-    try {
-      const userData = await validateGitHubToken(personalAccessToken)
-      storeToken(localStorage, personalAccessToken)
-      setSessionExpired(false)
-      setUser(userData)
-      setToken(personalAccessToken)
-    } finally {
-      setIsLoading(false)
-    }
+  const login = useCallback(async (personalAccessToken: string, signal: AbortSignal) => {
+    const userData = await validateGitHubToken(personalAccessToken)
+    // The User abandoned the connection meanwhile.
+    if (signal.aborted) return
+    storeToken(localStorage, personalAccessToken)
+    setSessionExpired(false)
+    setUser(userData)
+    setToken(personalAccessToken)
   }, [])
 
   const logout = useCallback(() => {
@@ -60,5 +56,5 @@ export function useGitHubAuth(cleanupSurfaces?: BrowserCleanupSurface) {
     return () => { current = false }
   }, [token, user, expireSession])
 
-  return { token, user, login, logout, expireSession, isLoading, sessionExpired }
+  return { token, user, login, logout, expireSession, sessionExpired }
 }

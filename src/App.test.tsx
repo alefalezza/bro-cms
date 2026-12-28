@@ -11,6 +11,7 @@ import type { Site } from './repositories/repositorySelection'
 import type { ActivationPreview } from './activation/siteActivation'
 import type { ContentView } from './content/contentView'
 import type { CmsClient, CmsClientOptions } from './worker/cmsClient'
+import './test/dialog'
 
 const { api, client, validateGitHubToken } = vi.hoisted(() => ({
   client: { options: {} as CmsClientOptions },
@@ -53,6 +54,7 @@ const preview: ActivationPreview = {
 }
 const empty: Site = { ...repository, status: 'ready-to-initialize' }
 
+const footer = () => within(screen.getByRole('contentinfo'))
 const banner = () => within(screen.getByRole('banner'))
 
 function open(path = '/') {
@@ -60,10 +62,21 @@ function open(path = '/') {
   render(<StrictMode><App /></StrictMode>)
 }
 
+const openDialog = () => userEvent.click(screen.getAllByRole('button', { name: 'Connetti GitHub' })[0])
+
+/** Opens the dialog and submits a token. */
+async function connect(token = 'new-token') {
+  await openDialog()
+  await userEvent.type(screen.getByLabelText('Token GitHub'), token)
+  await userEvent.click(screen.getByRole('button', { name: 'Connetti' }))
+}
+
 beforeEach(() => {
   vi.resetAllMocks()
   // jsdom has no `matchMedia`.
   window.matchMedia = () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList
+  // jsdom does not scroll.
+  window.scrollTo = vi.fn<() => void>()
   localStorage.clear()
   localStorage.setItem(githubTokenStorageKey, 'token')
   validateGitHubToken.mockResolvedValue({ login: 'owner', avatar_url: 'avatar', name: null, bio: null })
@@ -92,8 +105,7 @@ describe('GitHub session', () => {
   it('connects with a pasted token, ignoring surrounding spaces', async () => {
     localStorage.clear()
     open()
-    await userEvent.type(screen.getByLabelText('Token GitHub'), ' new-token ')
-    await userEvent.click(screen.getByRole('button', { name: 'Connetti' }))
+    await connect(' new-token ')
 
     expect(await screen.findByRole('link', { name: /Il mio sito/ })).toBeTruthy()
     expect(localStorage.getItem(githubTokenStorageKey)).toBe('new-token')
@@ -103,8 +115,7 @@ describe('GitHub session', () => {
     localStorage.clear()
     validateGitHubToken.mockRejectedValue(new CmsError('unavailable'))
     open()
-    await userEvent.type(screen.getByLabelText('Token GitHub'), 'new-token')
-    await userEvent.click(screen.getByRole('button', { name: 'Connetti' }))
+    await connect()
 
     expect((await screen.findByRole('alert')).textContent).toContain('GitHub non è raggiungibile')
   })
@@ -141,7 +152,8 @@ describe('GitHub session', () => {
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
 
-    expect(await screen.findByRole('heading', { name: 'Connetti GitHub' }, { timeout: 2000 })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Pronto, bro?' }, { timeout: 2000 })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(confirm.mock.calls[0][0]).toContain('Potresti avere modifiche')
     expect(localStorage.getItem(githubTokenStorageKey)).toBeNull()
   })
@@ -156,7 +168,172 @@ describe('GitHub session', () => {
 
     confirm.mockReturnValue(true)
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
-    expect(await screen.findByRole('heading', { name: 'Connetti GitHub' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Pronto, bro?' })).toBeTruthy()
+  })
+
+  it('discards the text and the reason of the rejection when the dialog is closed', async () => {
+    validateGitHubToken.mockRejectedValue(new CmsError('unauthorized'))
+    open()
+    await userEvent.type(await screen.findByLabelText('Token GitHub'), 'half')
+    await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await openDialog()
+    expect(screen.getByLabelText<HTMLInputElement>('Token GitHub').value).toBe('')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('abandons the connection when the dialog is closed during the check', async () => {
+    localStorage.clear()
+    let accept!: () => void
+    const user = { login: 'owner', avatar_url: 'avatar', name: null, bio: null }
+    validateGitHubToken.mockReturnValueOnce(new Promise((resolve) => { accept = () => resolve(user) }))
+    open()
+    await connect('abandoned')
+    await userEvent.click(screen.getByRole('button', { name: 'Chiudi' }))
+    await act(async () => accept())
+    expect(localStorage.getItem(githubTokenStorageKey)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Pronto, bro?' })).toBeTruthy()
+
+    await connect()
+    expect(await screen.findByRole('link', { name: /Il mio sito/ })).toBeTruthy()
+    expect(localStorage.getItem(githubTokenStorageKey)).toBe('new-token')
+  })
+
+  it('does not ask for a token when the Worker reports a rejection after the logout', async () => {
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
+    await screen.findByRole('heading', { name: 'Pronto, bro?' })
+    act(() => client.options.onUnauthorized?.())
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('presentation', () => {
+  it('presents Bro on the first visit without asking for a token', () => {
+    localStorage.clear()
+    open()
+
+    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
+    expect(screen.queryByLabelText('Token GitHub')).toBeNull()
+    const links = ['Leggi la guida', 'licenza MIT'].map((name) => screen.getByRole<HTMLAnchorElement>('link', { name }))
+    expect(links.map(({ href, target }) => [href, target])).toEqual([
+      [new URL('/bro-cms/documentation/', window.location.origin).href, '_blank'],
+      ['https://github.com/alefalezza/bro-cms/blob/master/LICENSE', '_blank'],
+    ])
+    const astro = screen.getAllByRole<HTMLAnchorElement>('link', { name: 'Astro' })
+    expect(new Set(astro.map(({ href, target }) => `${href} ${target}`))).toEqual(new Set(['https://astro.build/ _blank']))
+  })
+
+  it('is never shown while a saved token is being checked', () => {
+    validateGitHubToken.mockReturnValue(new Promise(() => undefined))
+    open()
+
+    expect(screen.queryByRole('heading', { name: /non un canone/ })).toBeNull()
+  })
+
+  it('opens the address of a site after the connection', async () => {
+    localStorage.clear()
+    open('/sites/owner/site')
+    await connect()
+
+    expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()
+  })
+
+  it('leads a connected User back to the sites from its own address, even without GitHub', async () => {
+    api.setToken.mockReturnValue(new Promise(() => undefined))
+    validateGitHubToken.mockRejectedValue(new CmsError('unavailable'))
+    open('/about')
+
+    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Connetti GitHub' })).toBeNull()
+    api.setToken.mockResolvedValue(undefined)
+    await userEvent.click(screen.getAllByRole('link', { name: 'Vai ai tuoi siti' })[0])
+    expect(await screen.findByRole('heading', { name: 'I tuoi siti' })).toBeTruthy()
+  })
+
+  it('opens the list of sites after a connection from its own address', async () => {
+    localStorage.clear()
+    open('/about')
+    await connect()
+
+    expect(await screen.findByRole('heading', { name: 'I tuoi siti' })).toBeTruthy()
+  })
+
+  it('asks for a new token when GitHub rejects the saved one at its own address', async () => {
+    validateGitHubToken.mockRejectedValue(new CmsError('unauthorized'))
+    open('/about')
+
+    expect((await within(await screen.findByRole('dialog')).findByRole('alert')).textContent).toContain('scaduto')
+  })
+})
+
+describe('address of the presentation', () => {
+  it('starts from the top when its link is selected again', async () => {
+    localStorage.clear()
+    open('/about')
+    vi.mocked(window.scrollTo).mockClear()
+    await userEvent.click(footer().getByRole('link', { name: 'Che cos’è Bro' }))
+
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
+  it('logs out without a warning when there are no unpublished changes', async () => {
+    // Like the Worker, which cannot count before it receives the token.
+    api.countDrafts.mockImplementation(async () => {
+      if (!api.setToken.mock.calls.length) throw new CmsError('unauthorized')
+      return 0
+    })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    open('/about')
+    await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
+
+    expect(await screen.findAllByRole('button', { name: 'Connetti GitHub' })).toBeTruthy()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('opens the site reached with the back button while the token was being checked', async () => {
+    localStorage.clear()
+    let accept!: () => void
+    const user = { login: 'owner', avatar_url: 'avatar', name: null, bio: null }
+    validateGitHubToken.mockReturnValueOnce(new Promise((resolve) => { accept = () => resolve(user) }))
+    open('/sites/owner/site')
+    await userEvent.click(footer().getByRole('link', { name: 'Che cos’è Bro' }))
+    await connect()
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.hash).toBe('#/sites/owner/site'))
+    await act(async () => accept())
+
+    expect(await screen.findByRole('heading', { name: 'Pagine' })).toBeTruthy()
+  })
+})
+
+describe('footer', () => {
+  it.each([
+    ['without a session', '/', () => localStorage.clear(), /non un canone/],
+    ['in the list of sites', '/', () => {}, 'I tuoi siti'],
+    ['in a site', '/sites/owner/site', () => {}, 'Pagine'],
+  ])('links the presentation, the guide, and the code %s', async (_scenario, path, prepare, heading) => {
+    prepare()
+    open(path)
+    await screen.findByRole('heading', { name: heading })
+
+    const links = footer().getAllByRole<HTMLAnchorElement>('link')
+    expect(links.map(({ textContent, href, target }) => [textContent, href, target])).toEqual([
+      ['Che cos’è Bro', new URL('/bro-cms/#/about', window.location.origin).href, ''],
+      ['Guida', new URL('/bro-cms/documentation/', window.location.origin).href, '_blank'],
+      ['GitHub', 'https://github.com/alefalezza/bro-cms', '_blank'],
+    ])
+  })
+
+  it('opens the presentation also when the session cannot start', async () => {
+    api.setToken.mockRejectedValue(new CmsError('unavailable'))
+    open()
+    await screen.findByRole('alert')
+    await userEvent.click(footer().getByRole('link', { name: 'Che cos’è Bro' }))
+
+    expect(screen.getByRole('heading', { name: /non un canone/ })).toBeTruthy()
   })
 })
 

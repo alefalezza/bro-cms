@@ -3,11 +3,13 @@ import { HashRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import './App.css'
 import logo from './assets/logo-h.svg?raw'
 import { ErrorMessage } from './components/ErrorMessage'
+import { Footer } from './components/Footer'
+import { HomePage } from './components/HomePage'
 import { Loader } from './components/Loader'
-import { LoginForm } from './components/LoginForm'
 import { SiteList } from './components/SiteList'
 import { SitePage } from './components/SitePage'
 import { useGitHubAuth } from './hooks/useGitHubAuth'
+import { guideUrl } from './links'
 import { createCmsClient, type CmsClient } from './worker/cmsClient'
 
 /** Gives the Worker its session before any route can use it, whichever URL was opened. */
@@ -33,9 +35,10 @@ function Session({ api, token, headerSlot }: { api: CmsClient; token: string; he
 }
 
 function Shell() {
-  const { token, user, login, logout, expireSession, isLoading, sessionExpired } = useGitHubAuth()
+  const { token, user, login, logout, expireSession, sessionExpired } = useGitHubAuth()
   /** Where the site page shows which Site is open. */
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
+  const isAbout = useMatch('/about') !== null
   const isSiteOpen = useMatch('/sites/:owner/:repository/*') !== null
   const api = useMemo(() => createCmsClient({ onUnauthorized: expireSession }), [expireSession])
 
@@ -47,7 +50,9 @@ function Shell() {
   const handleLogout = async () => {
     // A Worker that does not answer must not prevent logout, but the User must know what is at risk.
     const timeout = new Promise<null>((resolve) => setTimeout(resolve, 1000, null))
-    const drafts = await Promise.race([api.countDrafts().catch(() => null), timeout])
+    // At `/about` no Session has given the token to the Worker.
+    const ready = isAbout ? api.setToken(token!) : Promise.resolve()
+    const drafts = await Promise.race([ready.then(() => api.countDrafts()).catch(() => null), timeout])
     const warning = drafts === null ? 'Potresti avere modifiche non pubblicate.' : 'Hai modifiche non pubblicate.'
     if (drafts !== 0 && !window.confirm(`${warning} Se esci verranno eliminate da questo browser. Vuoi uscire?`)) return
     logout()
@@ -67,8 +72,8 @@ function Shell() {
           <Link to="/" className="logo" aria-label="Bro CMS" dangerouslySetInnerHTML={{ __html: logo }} />
         </h1>
         <div className="site-identity" ref={setHeaderSlot} />
-        {/* Published with Bro, in a directory beside it. A new tab keeps the current screen. */}
-        <a href="documentation/" target="_blank" rel="noreferrer" className="btn-icon header-icon" aria-label="Guida" title="Guida">
+        {/* A new tab keeps the current screen. */}
+        <a href={guideUrl} target="_blank" rel="noreferrer" className="btn-icon header-icon" aria-label="Guida" title="Guida">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8v.1" /></svg>
         </a>
         {token && (
@@ -80,9 +85,11 @@ function Shell() {
           </div>
         )}
       </header>
-      {token
+      {/* The key starts the page again when a session begins or ends, but not when a late answer reports an expired one. */}
+      {token && !isAbout
         ? <Session api={api} token={token} headerSlot={headerSlot} />
-        : <LoginForm key={String(sessionExpired)} onLogin={login} isLoading={isLoading} sessionExpired={sessionExpired} />}
+        : <HomePage key={String(token !== null)} isConnected={token !== null} onLogin={login} sessionExpired={sessionExpired} />}
+      <Footer />
     </div>
   )
 }

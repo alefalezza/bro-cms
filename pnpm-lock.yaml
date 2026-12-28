@@ -188,6 +188,9 @@ importers:
       '@astrojs/compiler':
         specifier: ^4.0.0
         version: 4.0.0
+      '@fontsource/outfit':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@octokit/oauth-app':
         specifier: ^8.0.3
         version: 8.0.4
@@ -820,6 +823,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource/outfit@6.0.0':
+    resolution: {integrity: sha512-GubOcuAWgNWAnaJ9fscQBNNB/kL0kPS0xm9sqX9RI9WpP0vqfVOd+186KztcRuWKmOMmBBzOrC8RQTGUyv5xbg==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3788,6 +3794,8 @@ snapshots:
       levn: 0.4.1
 
   '@exodus/bytes@1.16.0': {}
+
+  '@fontsource/outfit@6.0.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

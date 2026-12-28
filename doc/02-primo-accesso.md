@@ -14,11 +14,12 @@ Con un account GitHub gratuito, GitHub Pages funziona di solito solo con reposit
 
 ## Crea il token
 
-1. Nella schermata **Connetti GitHub** di Bro apri **Crea il token su GitHub**. Nome e permessi sono già compilati.
-2. Se il repository appartiene a un'organizzazione, sceglila in **Resource owner**. L'organizzazione può richiedere l'approvazione di un amministratore.
-3. In **Repository access** scegli **Only select repositories** e seleziona i siti da gestire.
-4. Premi **Generate token** e copia il codice, che inizia con `github_pat_`. GitHub lo mostra una volta sola.
-5. Incollalo nel campo **Token GitHub** e premi **Connetti**.
+1. Apri Bro: la prima pagina spiega che cos'è. Premi **Connetti GitHub**.
+2. Nella finestra che si apre scegli **Crea il token su GitHub**. Nome e permessi sono già compilati.
+3. Se il repository appartiene a un'organizzazione, sceglila in **Resource owner**. L'organizzazione può richiedere l'approvazione di un amministratore.
+4. In **Repository access** scegli **Only select repositories** e seleziona i siti da gestire.
+5. Premi **Generate token** e copia il codice, che inizia con `github_pat_`. GitHub lo mostra una volta sola.
+6. Torna in Bro, dove la finestra è rimasta aperta, incollalo nel campo **Token GitHub** e premi **Connetti**.
 
 Il link di Bro chiede questi permessi:
 
