@@ -5,6 +5,7 @@ import type { CmsClient } from '../../worker/cmsClient'
 import { ErrorMessage } from '../ErrorMessage'
 import { Loader } from '../Loader'
 import { ContentContext, menusPath, pagePath, redirectsPath, type ContentSession, type SaveAction, type UnsavedEdit } from './contentContext'
+import { Languages } from './Languages'
 import { MenuEditor } from './MenuEditor'
 import { PageEditor } from './PageEditor'
 import { PageList } from './PageList'
@@ -37,7 +38,7 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
     try {
       const next = await api.content(owner, name, action)
       setView(next)
-      if (action.type === 'publish' || action.type === 'change-destination') setPublishedAt(Date.now())
+      if (action.type === 'publish' || action.type === 'change-destination' || action.type === 'change-languages') setPublishedAt(Date.now())
       // These actions replace the file, so an edit that could not be saved no longer applies.
       const replaced = action.type === 'discard' ? action.path
         : action.type === 'delete-page' || action.type === 'move-page' ? pagePath(action.slug) : null
@@ -104,6 +105,9 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
           <NavLink to={`${baseUrl}/redirects`}>
             Redirect{redirectProblems > 0 && <span className="badge badge-problem" aria-label={`${redirectProblems} da correggere`}>{redirectProblems}</span>}
           </NavLink>
+          <NavLink to={`${baseUrl}/languages`}>
+            Lingue{session.view.languages === 'invalid' && <span className="badge badge-problem" aria-label="Da correggere">!</span>}
+          </NavLink>
           <NavLink to={`${baseUrl}/publishing`}>
             Pubblicazione{changes.length > 0 && <span className="badge badge-changes" aria-label={`${changes.length} da pubblicare`}>{changes.length}</span>}
           </NavLink>
@@ -117,6 +121,7 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
               <Route path="pages/*" element={<PageEditor />} />
               <Route path="menus" element={<MenuEditor />} />
               <Route path="redirects" element={<Redirects />} />
+              <Route path="languages" element={<Languages />} />
               <Route path="publishing" element={<Publishing />} />
               <Route path="*" element={<Navigate to={`${baseUrl}/pages`} replace />} />
             </Routes>

@@ -1,7 +1,9 @@
 import {
   isValidSlug, parseSiteDefinition, type FieldDefinition, type JsonObject, type Menu, type MenuItem, type PageDocument, type SiteDefinition,
 } from '../../site/bro/astro/contract'
-import { findItemProblems } from '../content/menuTree'
+import { findTranslationConflicts, isLanguageCode, type LanguageSettings } from '../../site/bro/astro/languages'
+import { readLanguageSettings, writeLanguageSettings } from '../content/languageSettings'
+import { findItemProblems, isSameMenu } from '../content/menuTree'
 import { readPageDocument } from '../content/pageDocument'
 
 const pagePattern = /^bro\/pages\/(.+)\.json$/
@@ -12,6 +14,9 @@ const pagePattern = /^bro\/pages\/(.+)\.json$/
  */
 export function completeContent(files: Record<string, string>): Record<string, string> {
   const definition = parseSiteDefinition(JSON.parse(files['bro/sections.json'] ?? 'null'))
+  const config = files['bro/config.json']
+  const settings = config === undefined ? null : readLanguageSettings(config)
+  const languages = settings === 'invalid' ? null : settings
   const slugs = new Set<string>()
   const result = Object.fromEntries(Object.entries(files).flatMap(([path, text]) => {
     const slug = pagePattern.exec(path)?.[1]
@@ -25,8 +30,20 @@ export function completeContent(files: Record<string, string>): Record<string, s
       return [] // One unreadable Page must not prevent the preview of the others.
     }
   }))
-  if (result['bro/navigation.json'] !== undefined) result['bro/navigation.json'] = completeMenus(result['bro/navigation.json'], slugs)
+  if (settings === 'invalid') result['bro/config.json'] = writeLanguageSettings(config, null)
+  if (languages) removeInvalidGroups(result, slugs, languages)
+  if (result['bro/navigation.json'] !== undefined) result['bro/navigation.json'] = completeMenus(result['bro/navigation.json'], slugs, languages)
   return result
+}
+
+/** The build refuses two translations in one language: only those are shown without links to the others. */
+function removeInvalidGroups(files: Record<string, string>, slugs: ReadonlySet<string>, languages: LanguageSettings): void {
+  const pages = [...slugs].map((slug) => ({ slug, page: JSON.parse(files[`bro/pages/${slug}.json`]) as PageDocument }))
+  const conflicts = new Set(findTranslationConflicts(pages.map(({ slug, page }) => ({ slug, translationGroup: page.translationGroup })), languages).flat())
+  for (const { slug, page: { translationGroup, ...page } } of pages) {
+    const isValid = !conflicts.has(slug) && typeof translationGroup === 'string' && translationGroup.trim()
+    if (translationGroup !== undefined && !isValid) files[`bro/pages/${slug}.json`] = JSON.stringify(page)
+  }
 }
 
 function completePage(page: PageDocument, definition: SiteDefinition): PageDocument {
@@ -57,13 +74,16 @@ function completeValues(values: JsonObject, fields: FieldDefinition[]): JsonObje
   return completed
 }
 
-function completeMenus(text: string, slugs: ReadonlySet<string>): string {
+function completeMenus(text: string, slugs: ReadonlySet<string>, languages: LanguageSettings | null): string {
   const complete = (items: MenuItem[]): MenuItem[] => items
     .filter((item) => findItemProblems(item, slugs).length === 0)
     .map((item) => ({ ...item, children: complete(item.children) }))
   try {
     const menus = JSON.parse(text) as Menu[]
-    return JSON.stringify(menus.map((menu) => ({ ...menu, pageTree: complete(menu.pageTree) })))
+    // The build refuses unknown languages and two menus with the same name in one language.
+    const isUsable = (menu: Menu, index: number) => (menu.language === undefined || isLanguageCode(menu.language))
+      && !menus.slice(0, index).some((other) => isSameMenu(other, menu, languages))
+    return JSON.stringify(menus.filter(isUsable).map((menu) => ({ ...menu, pageTree: complete(menu.pageTree) })))
   } catch {
     return '[]'
   }

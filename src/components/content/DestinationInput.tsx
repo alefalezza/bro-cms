@@ -21,7 +21,8 @@ export function DestinationInput({ value: { slug: chosen, url = '' }, isInvalid,
       >
         <option value="">Altro indirizzo</option>
         {chosen !== undefined && !view.pages.some(({ slug }) => slug === chosen) && <option value={chosen}>Pagina mancante: {chosen}</option>}
-        {view.pages.map(({ slug, title, address }) => <option key={slug} value={slug}>{title || slug}{slug.includes('/') && ` (${address})`}</option>)}
+        {/* Pages of several languages can have the same title. */}
+        {view.pages.map(({ slug, title, address, language }) => <option key={slug} value={slug}>{title || slug}{(slug.includes('/') || language) && ` (${address})`}</option>)}
       </select>
       {chosen === undefined && (
         <AddressInput input={{ 'aria-label': 'Indirizzo', 'aria-invalid': isInvalid }} value={url} onChange={(next) => onChange({ url: next })} />

@@ -453,13 +453,13 @@ describe('moved Pages', () => {
 })
 
 describe('adapter update', () => {
-  const [content, contract] = Object.keys(adapterVersions)
+  const [content, contract, languages] = ['bro/astro/content.ts', 'bro/astro/contract.ts', 'bro/astro/languages.ts'] as const
   const released = { [about]: original, [content]: adapterVersions[content][0], [contract]: adapterVersions[contract][0] }
   const createSubpage: ContentAction = { type: 'create-page', slug: 'chi-siamo/storia', title: 'Storia' }
 
   it('is part of the commit that publishes the first subpage', async () => {
     const { run, files, commits } = setup(released)
-    expect((await run(createSubpage)).adapterUpdates).toEqual([{ path: content, isCustom: false }, { path: contract, isCustom: false }])
+    expect((await run(createSubpage)).adapterUpdates).toEqual([content, contract, languages].map((path) => ({ path, isCustom: false })))
     await run({ type: 'publish' })
 
     expect(commits).toHaveLength(1)
@@ -478,7 +478,7 @@ describe('adapter update', () => {
   it('happens when a developer added subpages that the installed version ignores', async () => {
     const { run } = setup({ ...released, 'bro/pages/a/b.json': page('B') })
 
-    expect((await run(savePage('Noi'))).adapterUpdates).toHaveLength(2)
+    expect((await run(savePage('Noi'))).adapterUpdates).toHaveLength(3)
   })
 
   it('is refused while a file that the installed version ignores would break the build', async () => {
@@ -502,7 +502,7 @@ describe('adapter update', () => {
   it('asks for confirmation when only one of the files is custom and the other ignores subpages', async () => {
     const { run } = setup({ ...released, 'bro/pages/a/b.json': page('B'), [contract]: 'custom' })
 
-    expect((await run(savePage('Noi'))).adapterUpdates).toEqual([{ path: content, isCustom: false }, { path: contract, isCustom: true }])
+    expect((await run(savePage('Noi'))).adapterUpdates).toEqual([{ path: content, isCustom: false }, { path: contract, isCustom: true }, { path: languages, isCustom: false }])
   })
 
   it('leaves a custom adapter alone when the site already publishes subpages', async () => {
@@ -853,6 +853,23 @@ describe('preview files', () => {
     expect(await read('/@bro-preview/src/b.png')).toEqual(['image/png', 'b'])
     await expect(read('/@bro-preview/src/c.ts')).rejects.toMatchObject({ code: 'content-missing' })
     await expect(read('/missing.png')).rejects.toMatchObject({ code: 'content-missing' })
+  })
+
+  it('include the files that an adapter update adds, before and after it is published', async () => {
+    const adapterRoute = "---\nimport { getBroPages } from '../../bro/astro/content'\n---"
+    const old = Object.fromEntries((['bro/astro/content.ts', 'bro/astro/contract.ts'] as const).map((path) => [path, adapterVersions[path][0]]))
+    const site = createFakeSite({ [about]: original, [route]: adapterRoute, ...old })
+    const workspace = site.open()
+    await workspace.execute('owner', 'site', { type: 'create-page', slug: 'chi-siamo/storia', title: 'Storia' })
+    const before = await workspace.readPreviewFiles('owner', 'site')
+    await workspace.execute('owner', 'site', { type: 'publish' })
+    const after = await workspace.readPreviewFiles('owner', 'site')
+
+    for (const { files, paths } of [before, after]) {
+      expect(files['bro/astro/languages.ts']).toBe(siteFile('bro/astro/languages.ts'))
+      expect(files['bro/astro/content.ts']).toBe(siteFile('bro/astro/content.ts'))
+      expect(paths).toContain('bro/astro/languages.ts')
+    }
   })
 
   it('download unchanged sources once', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MenuItem } from '../../site/bro/astro/contract'
 import {
-  applyOperation, canApply, findItemProblems, menuItemsForPages, moveItem, trackItems, type DropPosition, type ItemOperation, type ItemPath,
+  applyOperation, canApply, findItemProblems, menuItemsForPages, moveItem, trackItems, translateMenu, type DropPosition, type ItemOperation, type ItemPath,
 } from './menuTree'
 import { buildPageTree } from './pageTree'
 
@@ -9,6 +9,18 @@ const item = (label: string, ...children: MenuItem[]): MenuItem => ({ label, url
 const outline = (items: MenuItem[]): string =>
   items.map(({ label, children }) => label + (children.length ? `(${outline(children)})` : '')).join(' ')
 const menu = [item('A', item('B'), item('C')), item('D', item('E')), item('F')]
+
+it('copies a menu for a language, leading to the translations with their titles', () => {
+  const item = (label: string, slug: string, ...children: MenuItem[]): MenuItem => ({ label, slug, children })
+  const url: MenuItem = { label: 'Sito', url: 'https://example.com', children: [], note: 'x' }
+  const menu = { name: 'main', extra: 1, pageTree: [item('Chi siamo', 'chi-siamo', item('Scrivici', 'contatti'), item('Storia', 'storia')), url] }
+  const titles: Record<string, string> = { 'chi-siamo': 'Chi siamo', contatti: 'Contatti', storia: 'Storia' }
+  const translations: Record<string, { slug: string; title: string }> = { 'chi-siamo': { slug: 'en/about', title: 'About us' }, contatti: { slug: 'en/contact', title: 'Contact' } }
+
+  expect(translateMenu(menu, 'en', (slug) => titles[slug], (slug) => translations[slug] ?? null)).toEqual({
+    name: 'main', extra: 1, language: 'en', pageTree: [item('About us', 'en/about', item('Scrivici', 'en/contact'), item('Storia', 'storia')), url],
+  })
+})
 
 describe('menu tree', () => {
   it.each<[string, ItemOperation, ItemPath, string]>([

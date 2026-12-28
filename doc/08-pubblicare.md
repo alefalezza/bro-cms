@@ -28,8 +28,14 @@ Per usare un tuo dominio, configuralo in **Settings > Pages > Custom domain** se
 
 - Ci sono contenuti con problemi: correggili.
 - Un menu o un redirect non è valido: usa il link per correggerlo.
+- Due pagine nella stessa lingua sono traduzioni della stessa pagina: premi **Scollega** su quella di troppo.
+- Le impostazioni delle lingue non sono valide: in **Lingue** premi **Imposta di nuovo le lingue**, sceglile e salva.
 - Una modifica non è ancora salvata nel browser: premi **Riprova** sul messaggio di errore.
 - C'è un conflitto: vedi sotto.
+
+## Cosa si pubblica da solo
+
+La destinazione del sito e le [lingue](12-lingue.md) non sono nell'elenco: si salvano subito nel sito, senza le altre modifiche, e fanno partire una pubblicazione.
 
 ## Conflitti
 
@@ -42,7 +48,7 @@ Bro non unisce le due versioni. **Aggiorna da GitHub** rilegge lo stato del repo
 
 ## Aggiornamenti dei file di Bro
 
-A volte Bro avvisa che aggiungerà o aggiornerà file nel sito, per esempio per i redirect o le sottopagine. Se uno sviluppatore ha modificato quei file, Bro chiede conferma prima di sostituirli.
+A volte Bro avvisa che aggiungerà o aggiornerà file nel sito, per esempio per i redirect, le sottopagine o le lingue. Se uno sviluppatore ha modificato quei file, Bro chiede conferma prima di sostituirli.
 
 ## Se la pubblicazione fallisce
 

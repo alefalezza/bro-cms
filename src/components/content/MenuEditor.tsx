@@ -1,17 +1,19 @@
 import { useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
-import type { Menu, MenuItem } from '../../../site/bro/astro/contract'
+import { menuLanguage, type Menu, type MenuItem } from '../../../site/bro/astro/contract'
 import {
-  addBelow, applyOperation, canApply, countMenuProblems, describePosition, findItemProblems, moveItem, newMenuItem, trackItems, updateItem,
+  addBelow, applyOperation, canApply, countMenuProblems, describePosition, findItemProblems, moveItem, newMenuItem, trackItems, translateMenu, updateItem,
   type ItemOperation, type ItemPath,
 } from '../../content/menuTree'
 import { slugify } from '../../content/pageDocument'
 import { AddPages } from './AddPages'
 import { menusPath, useContent } from './contentContext'
-import { countText } from './contentText'
+import { countText, languageLabel, languageText } from './contentText'
 import { DestinationInput, type Destination } from './DestinationInput'
+import { LanguageTabs } from './LanguageTabs'
 import { SaveStatus } from './SaveStatus'
 import { useItemDrag } from './useItemDrag'
 import { useMoveFocus } from './useMoveFocus'
+import { useSiteLanguage } from './useSiteLanguage'
 
 const operations: { operation: ItemOperation; label: string; symbol: string }[] = [
   { operation: 'up', label: 'Sposta su', symbol: '↑' },
@@ -32,39 +34,96 @@ export function MenuEditor() {
 /** Every change is saved as a draft at once. */
 function MenuForm({ saved }: { saved: Menu[] }) {
   const { view, save, unsaved, isLocked } = useContent()
+  const { language, languages } = useSiteLanguage()
+  const { container, focus } = useMoveFocus<HTMLElement>()
   const edit = unsaved[menusPath]?.action
   const menus = edit?.type === 'save-menus' ? edit.menus : saved
 
   // An edit not saved yet keeps the version it started from, even if a newer one has been read since.
   const base = edit ? edit.base : view.menusSource
   const change = (next: Menu[]) => save({ type: 'save-menus', menus: next, base })
+  const remove = (menu: Menu, name: string) => window.confirm(`Eliminare il menu “${name}”?`) && change(menus.filter((other) => other !== menu))
+
+  const menusIn = (wanted: string | undefined) => menus.filter((menu) => menuLanguage(menu, languages) === wanted)
+  const shown = menusIn(language)
+  const isOther = languages !== null && language !== languages.default
+  // Without its own menu, a language shows the one of the default language.
+  const untranslated = isOther ? menusIn(languages.default).filter(({ name }) => !shown.some((menu) => menu.name === name)) : []
+  const active: (string | undefined)[] = languages ? [languages.default, ...languages.others] : [undefined]
+  const unused = menus.filter((menu) => !active.includes(menuLanguage(menu, languages)))
+  const add = (menu: Menu) => change([...menus, menu])
+  /** The buttons that create it disappear. */
+  const addTranslated = (menu: Menu) => {
+    focus(`article[data-menu=${JSON.stringify(menu.name)}] h4`)
+    add(menu)
+  }
+  const newMenu = (name: string): Menu => ({ name, ...(isOther && { language }), pageTree: [] })
+  const translate = (menu: Menu) => {
+    const find = (slug: string | null | undefined) => view.pages.find((page) => page.slug === slug)
+    return translateMenu(menu, language!, (slug) => find(slug)?.title, (slug) => find(find(slug)?.translations[language!]) ?? null)
+  }
 
   return (
-    <section inert={isLocked}>
+    <section ref={container} inert={isLocked}>
       <div className="page-heading">
         <h3>Menu</h3><SaveStatus path={menusPath} />
       </div>
-      {menus.map((menu, index) => (
-        <article className="card" key={menu.name} aria-label={`Menu ${menu.name}`}>
+      <LanguageTabs />
+      {shown.map((menu) => (
+        <article className="card" key={`${language ?? ''}/${menu.name}`} aria-label={`Menu ${menu.name}`} data-menu={menu.name}>
           <div className="page-heading">
-            <h4>{menu.name === 'main' ? 'Menu principale' : menu.name}</h4>
+            <h4 tabIndex={-1}>{menuTitle(menu)}</h4>
             <button
               type="button" className="btn-danger"
-              onClick={() => window.confirm(`Eliminare il menu “${menu.name}”?`) && change(menus.filter((_menu, position) => position !== index))}
+              onClick={() => remove(menu, menu.name)}
             >Elimina menu</button>
           </div>
           <MenuItems
-            items={menu.pageTree}
-            onChange={(pageTree) => change(menus.map((candidate, position) => (position === index ? { ...candidate, pageTree } : candidate)))}
+            items={menu.pageTree} language={language}
+            onChange={(pageTree) => change(menus.map((candidate) => (candidate === menu ? { ...candidate, pageTree } : candidate)))}
           />
         </article>
       ))}
-      <NewMenuForm names={menus.map(({ name }) => name)} onCreate={(name) => change([...menus, { name, pageTree: [] }])} />
+      {untranslated.map((menu) => (
+        <article className="card" key={`${language}/${menu.name}`} aria-label={`Menu ${menu.name}`}>
+          <h4>{menuTitle(menu)}</h4>
+          <p>Questo menu non c’è in {languageText(language!)}: i visitatori vedono quello in {languageText(languages!.default)}.</p>
+          <div className="actions">
+            <button type="button" className="btn-primary" onClick={() => addTranslated(translate(menu))}>Crea dal menu in {languageText(languages!.default)}</button>
+            <button type="button" className="btn-secondary" onClick={() => addTranslated(newMenu(menu.name))}>Crea vuoto</button>
+          </div>
+        </article>
+      ))}
+      <NewMenuForm
+        key={language} names={shown.map(({ name }) => name)} needsMain={![...shown, ...untranslated].some(({ name }) => name === 'main')}
+        onCreate={(name) => add(newMenu(name))}
+      />
+      {unused.length > 0 && (
+        <section aria-label="Menu di lingue non attive">
+          <h4>Lingua non attiva</h4>
+          <p className="secondary">I visitatori non vedono questi menu. Restano nel sito per quando riattiverai la loro lingua.</p>
+          <ul className="site-list">
+            {unused.map((menu) => {
+              const label = `${menuTitle(menu)}, ${languageText(menu.language!)}`
+              return (
+                <li className="site-item site-item-disabled" key={`${menu.language}/${menu.name}`}>
+                  <span className="site-name"><strong>{menuTitle(menu)}</strong><span className="secondary">{languageLabel(menu.language!)}</span></span>
+                  <button type="button" className="btn-danger" aria-label={`Elimina menu: ${label}`} onClick={() => remove(menu, label)}>Elimina menu</button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
     </section>
   )
 }
 
-function MenuItems({ items, onChange }: { items: MenuItem[]; onChange(items: MenuItem[]): void }) {
+function menuTitle({ name }: Menu): string {
+  return name === 'main' ? 'Menu principale' : name
+}
+
+function MenuItems({ items, language, onChange }: { items: MenuItem[]; language?: string; onChange(items: MenuItem[]): void }) {
   const { container, follow, focus } = useMoveFocus<HTMLDivElement>()
   const [collapsed, setCollapsed] = useState<ItemPath[]>([])
   const [isAddingPages, setIsAddingPages] = useState(false)
@@ -137,7 +196,7 @@ function MenuItems({ items, onChange }: { items: MenuItem[]; onChange(items: Men
       {renderLevel(items, [])}
       <p className="visually-hidden" role="status">{announcement}</p>
       {isAddingPages
-        ? <AddPages items={items} onCancel={() => { setIsAddingPages(false); focus('[data-add="pages"]') }} onAdd={(added) => { setIsAddingPages(false); addAtEnd(added) }} />
+        ? <AddPages items={items} language={language} onCancel={() => { setIsAddingPages(false); focus('[data-add="pages"]') }} onAdd={(added) => { setIsAddingPages(false); addAtEnd(added) }} />
         : (
           <div className="actions">
             <button type="button" className="btn-secondary" data-add="item" onClick={() => addAtEnd([newMenuItem()])}>Aggiungi voce</button>
@@ -221,10 +280,9 @@ function MenuItemRow({ item, position, toggle, onChange, isAvailable, onOperatio
   )
 }
 
-function NewMenuForm({ names, onCreate }: { names: string[]; onCreate(name: string): void }) {
+function NewMenuForm({ names, needsMain, onCreate }: { names: string[]; needsMain: boolean; onCreate(name: string): void }) {
   const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const needsMain = !names.includes('main')
 
   const create = (event: FormEvent) => {
     event.preventDefault()

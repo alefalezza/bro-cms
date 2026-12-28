@@ -3,19 +3,22 @@ import type { MenuItem } from '../../../site/bro/astro/contract'
 import { menuItemsForPages } from '../../content/menuTree'
 import { buildPageTree, flattenTree, lastSegment, type PageNode } from '../../content/pageTree'
 import { useContent } from './contentContext'
+import { homeOf } from './useSiteLanguage'
 import { countText } from './contentText'
 
 interface AddPagesProps {
   items: MenuItem[]
+  /** Only its Pages are offered; undefined when the Site has one language. */
+  language?: string
   onAdd(items: MenuItem[]): void
   onCancel(): void
 }
 
 /** Chooses several Pages, which enter the menu with their hierarchy. */
-export function AddPages({ items, onAdd, onCancel }: AddPagesProps) {
+export function AddPages({ items, language, onAdd, onCancel }: AddPagesProps) {
   const { view } = useContent()
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
-  const tree = buildPageTree(view.pages)
+  const tree = buildPageTree(view.pages.filter((page) => page.language === language), homeOf(language, view.languages))
   const used = new Set(linkedPages(items))
 
   const toggle = (node: PageNode, isChosen: boolean) => {

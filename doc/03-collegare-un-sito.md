@@ -44,11 +44,12 @@ Il tuo sito non mostra i menu di Bro da solo. Per usarli, aggiungi il componente
 
 ## Dentro il sito
 
-A sinistra trovi quattro sezioni:
+A sinistra trovi cinque sezioni:
 
 - **Pagine**
 - **Menu**
 - **Redirect**
+- **Lingue**, solo se vuoi un sito in [più lingue](12-lingue.md)
 - **Pubblicazione**
 
 I numeri accanto alle voci indicano problemi da correggere o modifiche da pubblicare. L'icona con nove quadrati in alto torna all'elenco dei siti.

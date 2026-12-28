@@ -2,6 +2,8 @@
  * Bro content contract. The CMS and the Astro adapter use this same file,
  * so both apply the same rules to pages, sections, and menus.
  */
+import { isLanguageCode, type LanguageSettings } from './languages'
+
 export type JsonObject = Record<string, unknown>
 
 export type FieldType = 'text' | 'longtext' | 'markdown' | 'image' | 'link' | 'boolean' | 'select' | 'list'
@@ -23,7 +25,13 @@ export interface LayoutDefinition extends JsonObject { name: string; label: stri
 export interface SiteDefinition extends JsonObject { layouts: LayoutDefinition[]; sections: SectionDefinition[] }
 
 export interface Section extends JsonObject { id: string; type: string }
-export interface PageDocument extends JsonObject { title: string; layout: string; areas: Record<string, Section[]> }
+export interface PageDocument extends JsonObject {
+  title: string
+  layout: string
+  areas: Record<string, Section[]>
+  /** Shared by the translations of a page. Checked by `languages.ts`, only in a site with languages. */
+  translationGroup?: string
+}
 
 export interface MenuItem extends JsonObject {
   label: string
@@ -32,7 +40,12 @@ export interface MenuItem extends JsonObject {
   slug?: string
   url?: string
 }
-export interface Menu extends JsonObject { name: string; pageTree: MenuItem[] }
+export interface Menu extends JsonObject {
+  name: string
+  /** Missing in the menus of the default language, and in those of a site with one language. */
+  language?: string
+  pageTree: MenuItem[]
+}
 
 const FIELD_TYPES: readonly FieldType[] = ['text', 'longtext', 'markdown', 'image', 'link', 'boolean', 'select', 'list']
 const NAME = /^[a-z][a-zA-Z0-9-]*$/
@@ -203,14 +216,28 @@ function valueProblem(value: unknown, field: FieldDefinition): FieldProblemCode 
   return null
 }
 
-export function parseNavigation(value: unknown, pageSlugs: Iterable<string>, path = 'bro/navigation.json'): Menu[] {
+export function parseNavigation(
+  value: unknown, pageSlugs: Iterable<string>, path = 'bro/navigation.json', languages: LanguageSettings | null = null,
+): Menu[] {
   const slugs = new Set(pageSlugs)
-  const names = new Set<string>()
+  const names = new Map<string | undefined, Set<string>>()
   return array(value, path).map((entry, index) => {
     const at = `${path}: [${index}]`
     const menu = object(entry, at)
-    return { ...menu, name: uniqueName(menu.name, `${at}.name`, names), pageTree: parseMenuItems(menu.pageTree, slugs, `${at}.pageTree`) }
+    if (menu.language !== undefined) {
+      const language = text(menu.language, `${at}.language`)
+      if (languages && !isLanguageCode(language)) fail(`${at}.language`, `is not a language code: ${language}`)
+    }
+    const language = menuLanguage(menu as Menu, languages)
+    const used = names.get(language) ?? new Set()
+    names.set(language, used)
+    return { ...menu, name: uniqueName(menu.name, `${at}.name`, used), pageTree: parseMenuItems(menu.pageTree, slugs, `${at}.pageTree`) }
   })
+}
+
+/** Without languages, only the menus that have none belong to the site. */
+export function menuLanguage(menu: Menu, languages: LanguageSettings | null): string | undefined {
+  return menu.language ?? languages?.default
 }
 
 function parseMenuItems(value: unknown, slugs: Set<string>, path: string): MenuItem[] {

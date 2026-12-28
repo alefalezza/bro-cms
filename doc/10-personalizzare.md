@@ -16,7 +16,7 @@ npm run dev
 | Percorso | Contenuto | Chi lo modifica |
 | --- | --- | --- |
 | `bro/pages/`, `bro/navigation.json`, `bro/redirects.json` | Contenuti | Bro |
-| `bro/config.json` | Nome del sito e destinazione | Bro; il nome si cambia a mano |
+| `bro/config.json` | Nome del sito, lingue e destinazione | Bro; il nome si cambia a mano |
 | `bro/sections.json` | Tipi di sezione e layout | Tu |
 | `bro/astro/`, `bro/deploy/` | Funzionamento di Bro | Bro: meglio non toccarli |
 | `src/components/bro/` | Aspetto delle sezioni | Tu |
@@ -50,6 +50,75 @@ Poi, dentro `<body>`, dove vuoi il menu:
 ```
 
 Per un altro menu cambia `name`, per esempio in `footer`. `BroMenu` genera elenchi `<ul>` annidati. Un menu che non esiste non mostra nulla.
+
+## Un sito in più lingue
+
+Se non hai mai modificato `src/layouts/BroPage.astro`, Bro lo aggiorna da solo quando [attivi le lingue](12-lingue.md). Se l'hai modificato non lo tocca, e queste righe vanno aggiunte a mano in quel file. Prima salva le lingue in Bro, che aggiunge al sito i file da importare.
+
+Tra le due righe `---`:
+
+```js
+import BroAlternates from '../../bro/astro/BroAlternates.astro'
+import BroLanguages from '../../bro/astro/BroLanguages.astro'
+import { getBroHome } from '../../bro/astro/content'
+```
+
+Nella pagina:
+
+```astro
+<html lang={page.language ?? 'it'}>
+  <head>
+    <BroAlternates page={page} />
+  </head>
+  <body>
+    <a href={getBroHome(page)}>Nome del sito</a>
+    <BroLanguages page={page} />
+  </body>
+</html>
+```
+
+| Elemento | A cosa serve |
+| --- | --- |
+| `lang` | Dichiara la lingua della pagina. |
+| `BroAlternates` | Indica le traduzioni ai motori di ricerca. |
+| `getBroHome` | Porta alla pagina iniziale nella lingua della pagina. |
+| `BroLanguages` | Mostra i link alle traduzioni. Se non ce ne sono, non mostra nulla. |
+
+### Se le pagine usano un layout del tuo progetto
+
+Quando attivi Bro in un sito esistente puoi scegliere un tuo layout. Allora `BroPage.astro` contiene solo il contenuto, e `<html>` e `<head>` stanno nel tuo layout. Bro aggiunge da solo i link per cambiare lingua; il resto va fatto così.
+
+In `src/layouts/BroPage.astro` passa la pagina al tuo layout:
+
+```astro
+<SiteLayout title={page.title} page={page}>
+```
+
+Nel tuo layout, dopo gli `import` di `BroAlternates` e `getBroHome`, usa `page` solo quando c'è: le pagine scritte nel codice non ce l'hanno.
+
+```astro
+---
+const { title, page } = Astro.props
+---
+<html lang={page?.language ?? 'it'}>
+  <head>
+    <title>{title}</title>
+    {page && <BroAlternates page={page} />}
+  </head>
+  <body>
+    <a href={page ? getBroHome(page) : '/'}>Nome del sito</a>
+    <slot />
+  </body>
+</html>
+```
+
+Dopo questa modifica Bro considera `BroPage.astro` personalizzato e non lo aggiorna più.
+
+### I menu
+
+`BroMenu` riconosce la lingua dall'indirizzo: non serve cambiarlo. Per mostrare il menu di una lingua precisa aggiungi `language`, per esempio `<BroMenu name="main" language="en" />`.
+
+Bro non gestisce le pagine scritte nel codice: se ne vuoi una in inglese, creala per esempio in `src/pages/en/`.
 
 ## Aggiungere un tipo di sezione
 

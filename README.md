@@ -8,22 +8,28 @@ To use Bro on your own site, read the [user guide](doc/README.md) (in Italian).
 
 ## Bro Repository Layout
 
-- `bro/config.json`: site configuration, with the FTP server when the site is published there
-- `bro/pages/<slug>.json`: pages made of typed sections; directories become parts of the address, so `servizi/consulenza.json` is `/servizi/consulenza/`
-- `bro/navigation.json`: menus
+- `bro/config.json`: site configuration, with the languages when there are several, and the FTP server when the site is published there
+- `bro/pages/<slug>.json`: pages made of typed sections; directories become parts of the address, so `servizi/consulenza.json` is `/servizi/consulenza/`. In a site with several languages, `en.json` is the English home and `en/about.json` an English page
+- `bro/navigation.json`: menus, each with its language unless it is the default one
 - `bro/redirects.json`: old addresses and where they lead
 - `bro/sections.json`: layouts and section types available to editors
 - `bro/astro/`: adapter that turns Bro content into Astro pages during the build
 - `bro/deploy/ftp.mjs`: script that uploads the built site to an FTP server, only when that is the destination
 - `.github/workflows/bro-deploy.yml`: workflow that builds and publishes the site
 - `src/components/bro/<type>.astro`: component that renders a section type
+- `src/layouts/BroPage.astro`: frame of the pages; it belongs to the site, and Bro replaces it only while nobody has changed it
 - `src/pages/[...broPage].astro` and `src/pages/[...zBroRedirect].astro`: routes that build pages and redirects; do not rename the second one, because its name gives precedence to every other page
 
-The files installed in activated sites live under `site/` in this repository. After a change to `site/bro/astro/content.ts` or `contract.ts`, add the new Git hash to `src/content/adapterVersions.ts`: a test reminds you.
+The files installed in activated sites live under `site/` in this repository. Sites already active receive a new version only if Bro recognizes the old one by its Git hash, so after a change to one of the files listed in `src/content/adapterVersions.ts`, add its new hash at the end of its list. A test reminds you.
+
+- `adapterVersions` lists files of `site/bro/astro/`. If a function needs the new version, raise its number in `requiredVersions` too.
+- `layoutVersions` lists the three layouts that Bro installs as `src/layouts/BroPage.astro`. Before changing one, copy the released version to `src/test/releasedLayouts/` and add it to `src/content/broLayout.test.ts`, which checks that Bro still replaces it.
 
 ## Editing content
 
 Pages, menus, and redirects are edited in the browser and saved there as unpublished changes. **Pubblica** sends them to the default branch in one commit, then shows the result of GitHub Actions. **Mostra anteprima** renders the page with its unpublished changes, using the site's own Astro components (`openspec/specs/page-preview`). See `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`.
+
+In **Lingue** a site can offer several languages. The settings are saved at once with a commit of their own; pages then have translations and each language has its own menus. See `openspec/specs/site-languages`.
 
 ## Publishing destination
 

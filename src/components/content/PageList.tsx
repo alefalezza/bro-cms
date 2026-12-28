@@ -6,26 +6,39 @@ import { buildPageTree, flattenTree, joinSlug, lastSegment, parentSlug, type Pag
 import { ErrorMessage } from '../ErrorMessage'
 import { AddressFields } from './AddressFields'
 import { useContent } from './contentContext'
-import { countText } from './contentText'
+import { countText, languageText } from './contentText'
+import { LanguageTabs } from './LanguageTabs'
+import { firstLevel, homeOf, useSiteLanguage } from './useSiteLanguage'
 
 const stateText: Record<PageView['state'], string | null> = { published: null, new: 'Nuova', modified: 'Modificata' }
 
 export function PageList() {
   const { view } = useContent()
+  const { language, languages } = useSiteLanguage()
+  const root = firstLevel(language, languages)
+  const pages = view.pages.filter((page) => page.language === language)
   /** Address proposed to the form of a new Page; null while it is closed. */
-  const [draft, setDraft] = useState<{ parent: string; name: string | null } | null>(null)
+  const [draft, setDraft] = useState<{ language?: string; parent: string; name: string | null } | null>(null)
+  // The proposed address belongs to the language that was shown.
+  if (draft && draft.language !== language) setDraft(null)
 
   return (
     <section>
       <div className="page-heading">
         <h3>Pagine</h3>
-        {!draft && <button type="button" className="btn-primary" onClick={() => setDraft({ parent: '', name: null })}>Nuova pagina</button>}
+        {!draft && <button type="button" className="btn-primary" onClick={() => setDraft({ language, parent: root, name: null })}>Nuova pagina</button>}
       </div>
-      {draft && <NewPageForm key={joinSlug(draft.parent, draft.name ?? '')} initialParent={draft.parent} initialName={draft.name} onCancel={() => setDraft(null)} />}
-      {view.pages.length === 0 && !draft && (
-        <p>Non ci sono ancora pagine gestite da Bro. Creane una con “Nuova pagina”.</p>
-      )}
-      <PageLevel nodes={buildPageTree(view.pages)} onCreate={(parent, name) => setDraft({ parent, name })} />
+      <LanguageTabs />
+      {draft && <NewPageForm key={joinSlug(draft.parent, draft.name ?? '')} language={language} initialParent={draft.parent} initialName={draft.name} onCancel={() => setDraft(null)} />}
+      {pages.length === 0 && !draft && (language && languages && language !== languages.default
+        ? (
+          <p>
+            Non ci sono ancora pagine in {languageText(language)}. Apri una pagina in {languageText(languages.default)} e scegli “Crea traduzione”,
+            oppure creane una nuova con “Nuova pagina”.
+          </p>
+        )
+        : <p>Non ci sono ancora pagine gestite da Bro. Creane una con “Nuova pagina”.</p>)}
+      <PageLevel nodes={buildPageTree(pages, homeOf(language, languages))} onCreate={(parent, name) => setDraft({ language, parent, name })} />
     </section>
   )
 }
@@ -67,7 +80,7 @@ function PageLevel({ nodes, onCreate }: PageLevelProps) {
                       : <button type="button" className="btn-secondary" aria-label={`Crea pagina ${address}`} onClick={() => onCreate(parentSlug(slug), lastSegment(slug))}>Crea pagina</button>}
                   </div>
                 )}
-              {slug !== 'index' && isValidSlug(slug) && (
+              {slug !== homeOf(page?.language, view.languages) && isValidSlug(slug) && (
                 <button type="button" className="btn-icon" title="Aggiungi sottopagina" aria-label={`Aggiungi sottopagina a ${title}`} onClick={addSubpage}>+</button>
               )}
             </div>
@@ -93,9 +106,13 @@ function CollapsedSummary({ nodes }: { nodes: PageNode<PageView>[] }) {
 }
 
 function PageSummary({ page, title }: { page: PageView; title: string }) {
+  const missing = Object.entries(page.translations).filter(([, translation]) => translation === null).map(([code]) => languageText(code))
   return (
     <>
-      <span className="site-name"><strong>{title}</strong><span className="secondary">{page.address}</span></span>
+      <span className="site-name">
+        <strong>{title}</strong><span className="secondary">{page.address}</span>
+        {missing.length > 0 && <span className="secondary">Da tradurre in: {missing.join(', ')}</span>}
+      </span>
       <span className="badges">
         {page.error !== null && <span className="badge badge-problem">Non leggibile</span>}
         {page.problems.length > 0 && <span className="badge badge-problem">{countText(page.problems.length, 'problema', 'problemi')}</span>}
@@ -106,9 +123,9 @@ function PageSummary({ page, title }: { page: PageView; title: string }) {
   )
 }
 
-interface NewPageFormProps { initialParent: string; initialName: string | null; onCancel(): void }
+interface NewPageFormProps { language?: string; initialParent: string; initialName: string | null; onCancel(): void }
 
-function NewPageForm({ initialParent, initialName, onCancel }: NewPageFormProps) {
+function NewPageForm({ language, initialParent, initialName, onCancel }: NewPageFormProps) {
   const { view, run, baseUrl } = useContent()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
@@ -117,16 +134,18 @@ function NewPageForm({ initialParent, initialName, onCancel }: NewPageFormProps)
   const [customName, setCustomName] = useState(initialName)
   const [isHome, setIsHome] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const homeAddress = pageAddress('index', view.pagesPrefix)
-  const hasHome = view.developerPages.includes(homeAddress) || view.pages.some(({ slug }) => slug === 'index')
+  const root = firstLevel(language, view.languages)
+  const home = homeOf(language, view.languages)
+  const homeAddress = pageAddress(home, view.pagesPrefix)
+  const hasHome = view.developerPages.includes(homeAddress) || view.pages.some(({ slug }) => slug === home)
   const name = customName ?? slugify(title)
-  const slug = isHome ? 'index' : joinSlug(parent, name)
+  const slug = isHome ? home : joinSlug(parent, name)
 
   const create = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
     try {
-      await run({ type: 'create-page', title, slug })
+      await run({ type: 'create-page', title, slug, language })
       navigate(`${baseUrl}/pages/${slug}`)
     } catch (cause) {
       setError(cause)
@@ -137,11 +156,11 @@ function NewPageForm({ initialParent, initialName, onCancel }: NewPageFormProps)
     <form className="card form" onSubmit={create}>
       <h4>Nuova pagina</h4>
       <label>Titolo<input className="input" autoFocus value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-      {!isHome && <AddressFields parent={parent} name={name} onParentChange={setParent} onNameChange={setCustomName} />}
-      {!hasHome && !initialParent && (
+      {!isHome && <AddressFields language={language} parent={parent} name={name} onParentChange={setParent} onNameChange={setCustomName} />}
+      {!hasHome && initialParent === root && (
         <label className="checkbox">
           <input type="checkbox" checked={isHome} onChange={(event) => setIsHome(event.target.checked)} />
-          È la pagina iniziale{view.pagesPrefix && ` di ${homeAddress}`}
+          È la pagina iniziale{root ? ` in ${languageText(root)}` : view.pagesPrefix && ` di ${homeAddress}`}
         </label>
       )}
       {(isHome || name) && <p className="secondary address-preview">La pagina sarà pubblicata in {pageAddress(slug, view.pagesPrefix)}</p>}

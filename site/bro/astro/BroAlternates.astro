@@ -1,0 +1,12 @@
+---
+/** Names the translations of a page to search engines, for the head. Needs `site` in the Astro configuration. Managed by Bro. */
+import { defaultLanguage, getBroTranslations, type BroPage } from './content'
+
+interface Props { page: BroPage }
+
+const alternates = Astro.site ? getBroTranslations(Astro.props.page).flatMap(({ language, href }) => {
+  const address = new URL(href, Astro.site).href
+  return [{ language, address }, ...(language === defaultLanguage ? [{ language: 'x-default', address }] : [])]
+}) : []
+---
+{alternates.map(({ language, address }) => <link rel="alternate" hreflang={language} href={address} />)}

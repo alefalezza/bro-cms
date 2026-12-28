@@ -1,10 +1,10 @@
 ---
-/** Renders a Bro menu as nested lists. Managed by Bro. */
-import { getBroMenu, type BroMenuItem } from './content'
+/** Renders a Bro menu as nested lists, in the language of the page that contains it. Managed by Bro. */
+import { getBroLanguage, getBroMenu, type BroMenuItem } from './content'
 
-interface Props { name?: string; items?: BroMenuItem[] }
+interface Props { name?: string; language?: string; items?: BroMenuItem[] }
 
-const { name = 'main', items = getBroMenu(name) } = Astro.props
+const { name = 'main', language = getBroLanguage(Astro.url), items = getBroMenu(name, language) } = Astro.props
 ---
 {items.length > 0 && (
   <ul>

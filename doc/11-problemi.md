@@ -19,6 +19,15 @@
 | "GitHub ha ricevuto troppe richieste." | Attendi qualche minuto. |
 | "Un file di Bro contiene dati non validi..." | Il messaggio indica il file: correggilo su GitHub. La storia del file mostra l'ultima versione buona. |
 
+## Lingue
+
+| Problema | Soluzione |
+| --- | --- |
+| "Non puoi togliere questa lingua dalle altre..." | La lingua ha ancora pagine: eliminale e pubblica. Per nascondere solo i collegamenti tra le traduzioni puoi [disattivare le lingue](12-lingue.md#togliere-una-lingua-o-disattivarle-tutte). |
+| "Due menu della stessa lingua avrebbero lo stesso nome..." | Elimina uno dei due in **Menu**, pubblica e salva di nuovo le lingue. |
+| "Alcune pagine sono traduzioni della stessa pagina nella stessa lingua." | Premi **Scollega** accanto a quelle di troppo. |
+| "Questo indirizzo appartiene a un’altra lingua del sito." | La prima parte dell'indirizzo è il codice di una lingua, come `en`: scegline un altro. |
+
 ## Sito online
 
 | Problema | Soluzione |
@@ -28,6 +37,8 @@
 | Vedo ancora la versione vecchia. | Ricarica la pagina senza cache (Ctrl+F5, o Cmd+Shift+R su Mac). |
 | Vedo una pagina diversa da quella modificata. | Il codice del sito ha una pagina allo stesso indirizzo, che ha la precedenza. |
 | Il menu non compare. | Il layout deve [mostrare il menu](10-personalizzare.md#mostrare-un-menu) e il nome deve coincidere. |
+| I visitatori non vedono i link per cambiare lingua. | Compaiono solo nelle pagine che hanno una traduzione pubblicata. Se il layout è stato modificato, vanno [aggiunti a mano](10-personalizzare.md#un-sito-in-più-lingue). |
+| In un'altra lingua compare il menu italiano. | Quella lingua non ha ancora il proprio: [crealo](12-lingue.md#tradurre-i-menu) e pubblica. |
 | Il sito appare senza stili o con link rotti. | Se hai un comando di build personalizzato, deve usare le variabili `SITE_ORIGIN` e `SITE_BASE`. |
 
 ## Anteprima
@@ -36,3 +47,7 @@
 | --- | --- |
 | Manca una parte della pagina. | Alcuni componenti si vedono solo nel sito pubblicato: Bro li elenca sopra l'anteprima. |
 | "L'anteprima non riesce a mostrare questa pagina." | Le modifiche sono comunque salvate. Controlla il componente indicato nel messaggio, poi **Riprova**. |
+
+---
+
+Avanti: [Un sito in più lingue](12-lingue.md)

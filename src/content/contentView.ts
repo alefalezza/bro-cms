@@ -1,13 +1,20 @@
 import type { Menu, PageDocument, SiteDefinition } from '../../site/bro/astro/contract'
+import type { LanguageSettings } from '../../site/bro/astro/languages'
 import type { Redirect } from '../../site/bro/astro/redirects-contract'
 import type { Destination, DestinationChange } from '../deployment/destination'
 import type { AdapterUpdate } from './adapterVersions'
+import type { BroLayout } from './broLayout'
 import type { PageProblem } from './pageDocument'
 
 export type ContentAction =
   /** Rereads GitHub and applies the saved drafts. */
   | { type: 'open' }
-  | { type: 'create-page'; title: string; slug: string }
+  /** `language` is checked against the slug; without it, the Page belongs to the default one. */
+  | { type: 'create-page'; title: string; slug: string; language?: string }
+  /** Copies the content of `source` and links the two Pages. */
+  | { type: 'create-translation'; source: string; title: string; slug: string; language: string }
+  | { type: 'link-translation'; slug: string; other: string }
+  | { type: 'unlink-translation'; slug: string }
   /** `base` is the `source` of the view being edited, so newer content on GitHub is never replaced unnoticed. */
   | { type: 'save-page'; slug: string; document: PageDocument; base: string | null }
   /** Subpages move with their Page. */
@@ -23,6 +30,8 @@ export type ContentAction =
   | { type: 'publish'; replaceAdapter?: boolean }
   /** Changes where the Site is published, without publishing the drafts. */
   | { type: 'change-destination'; change: DestinationChange }
+  /** Null turns languages off. Commits at once, without the drafts. */
+  | { type: 'change-languages'; languages: LanguageSettings | null; replaceAdapter?: boolean }
 
 export interface PageView {
   slug: string
@@ -37,6 +46,10 @@ export interface PageView {
   problems: PageProblem[]
   /** Developer file that replaces this page at the same address. */
   overriddenBy: string | null
+  /** Undefined when the Site has one language. */
+  language?: string
+  /** Slug of the translation in each other language; null when it is missing. */
+  translations: Record<string, string | null>
 }
 
 export interface ContentChange {
@@ -51,6 +64,10 @@ export interface ContentChange {
   replacedPage?: string
   /** Pages whose changes are discarded with this one, because they use its previous address. */
   discardedWith: string[]
+  /** Titles of the Pages that are no longer linked as translations if this change is discarded. */
+  unlinkedPages: string[]
+  /** Language of a Page, when the Site has several. */
+  language?: string
   conflict: boolean
   problems: number
 }
@@ -63,6 +80,16 @@ export interface ContentView {
   destination: Destination
   /** First URL segment of every Bro Page, when the site has one. */
   pagesPrefix: string
+  /** Null when the Site has one language; `invalid` when a developer has to correct the settings or the User to replace them. */
+  languages: LanguageSettings | null | 'invalid'
+  /** `outdated` when saving the languages will update the layout of Bro Pages; `custom` when a developer must do it. */
+  languageLayout: BroLayout['state']
+  /** Bro Pages use a layout of the project: its head and its link to the home are not Bro's. */
+  hasSiteLayout: boolean
+  /** Adapter files that saving the languages updates. */
+  languageAdapterUpdates: AdapterUpdate[]
+  /** Slugs of the Pages that are translations of each other in the same language, together. */
+  translationConflicts: string[][]
   pages: PageView[]
   /** Null when the menu file cannot be read. */
   menus: Menu[] | null
@@ -78,7 +105,7 @@ export interface ContentView {
   redirectProblems: number
   /** Files that the next publication adds, so that the site can show redirects. */
   addedSupportFiles: string[]
-  /** Adapter files that the next publication updates, so that the site can show subpages. */
+  /** Adapter files that the next publication updates, so that the site can show subpages and languages. */
   adapterUpdates: AdapterUpdate[]
   /** Site addresses of the files in `public` and of those that developer code generates. */
   siteFiles: string[]

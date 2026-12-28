@@ -1,6 +1,9 @@
 import {
-  parseNavigation, parsePage, parseSiteDefinition, type Menu, type SiteDefinition,
+  parseNavigation, parsePage, parseSiteDefinition, type Menu, type PageDocument, type SiteDefinition,
 } from '../../site/bro/astro/contract'
+import {
+  checkTranslations, findTranslationConflicts, isLanguageCode, languageOf, parseLanguages, type LanguageSettings,
+} from '../../site/bro/astro/languages'
 import { addressKey, findRedirectProblems, parseRedirects, readRedirects, type Redirect } from '../../site/bro/astro/redirects-contract'
 import { siteFile } from '../activation/siteFiles'
 import { CmsError } from '../cmsError'
@@ -8,17 +11,20 @@ import { changeDestination, configPath, deployWorkflow, readDestination, type De
 import { ftpSecrets } from '../deployment/ftpWorkflow'
 import { gitBlobId } from '../repositories/gitBlob'
 import {
-  classifyRepository, type RepositoryInspector, type RepositorySummary, type RepositoryTree,
+  classifyRepository, type FileChange, type RepositoryInspector, type RepositorySummary, type RepositoryTree,
 } from '../repositories/repositorySelection'
 import { sourceAssetPrefix } from '../preview/moduleResolution'
 import { collectPreviewFiles, type PreviewFiles } from '../preview/previewFiles'
 import { adapterVersions, findAdapterUpdates, type AdapterUpdate } from './adapterVersions'
+import { describeLayout, layoutPath, type BroLayout } from './broLayout'
 import type { ContentAction, ContentChange, ContentView, Deployment, ImageData, PageView } from './contentView'
 import type { Draft, DraftStore } from './draftStore'
-import { countMenuProblems, followPagesInMenus, restoreMenuItems } from './menuTree'
+import { readLanguageSettings, writeLanguageSettings } from './languageSettings'
+import { countMenuProblems, findMenuConflicts, followPagesInMenus, restoreMenuItems } from './menuTree'
 import { findPageProblems, isValidSlug, newPage, pageAddress, readPageDocument, slugify, type PageProblem } from './pageDocument'
 import { planPageMove } from './pageTree'
 import { followPagesInRedirects, movePageInRedirects, redirectsPath, redirectSupportFiles, restoreRedirects } from './redirects'
+import { findTranslations, linkPages, restoreLinks, settleGroups, unlinkPage, type GroupedPage } from './translationGroups'
 
 interface OpenSite {
   key: string
@@ -34,12 +40,16 @@ interface OpenSite {
   /** Text of `bro/config.json`. */
   config: string
   destination: Destination
+  languages: LanguageSettings | null | 'invalid'
+  layout: BroLayout
 }
 
 const navigationPath = 'bro/navigation.json'
 const pagesDirectory = 'bro/pages/'
 /** Actions that depend on several drafts, so they need those saved by other tabs too. */
-const actionsOnManyDrafts: ContentAction['type'][] = ['create-page', 'move-page', 'delete-page', 'discard', 'keep-mine']
+const actionsOnManyDrafts: ContentAction['type'][] = [
+  'create-page', 'create-translation', 'link-translation', 'unlink-translation', 'move-page', 'delete-page', 'discard', 'keep-mine',
+]
 const maximumImageSize = 5 * 1024 * 1024
 const imageTypes: Record<string, string> = {
   avif: 'image/avif', gif: 'image/gif', jpeg: 'image/jpeg', jpg: 'image/jpeg',
@@ -72,6 +82,7 @@ export class ContentWorkspace {
       const site = await this.current(owner, name)
       if (action.type === 'publish') return createView(await this.publish(site, action.replaceAdapter ?? false))
       if (action.type === 'change-destination') return this.changeDestination(site, action.change)
+      if (action.type === 'change-languages') return createView(await this.changeLanguages(site, action.languages, action.replaceAdapter ?? false))
       if (actionsOnManyDrafts.includes(action.type)) site.drafts = await this.loadDrafts(site.key)
       const addedImage = await this.changeDrafts(site, (changed) => this.apply(changed, action))
       return { ...createView(site), ...(addedImage && { addedImage }) }
@@ -95,18 +106,18 @@ export class ContentWorkspace {
         const text = path.startsWith('public/') ? null : readText(site, path)
         return text === null ? [] : [[path, text] as const]
       }))
-      const paths = site.tree.files.filter((path) => !site.remote.has(path) || content.has(path))
+      // The preview shows Pages like the site will after the update of its adapter, which can also add files.
+      const updates = adapterUpdates(site).map(({ path }) => [path, siteFile(path)] as const)
+      const paths = [...new Set([...site.tree.files, ...updates.map(([path]) => path)])].filter((path) => !site.remote.has(path) || content.has(path))
       return collectPreviewFiles(paths, content, async (requested) => {
-        // The preview shows subpages like the site will after the update of its adapter.
-        const updates = adapterUpdates(site).map(({ path }) => [path, siteFile(path)] as const)
         return new Map([...await this.readSources(site, requested), ...updates])
       })
     })
   }
 
   /** Sources change rarely: each version is downloaded once. */
-  private async readSources({ repository, tree }: OpenSite, paths: string[]): Promise<Map<string, string | null>> {
-    // A file that Bro has just added has no identifier until the next reading.
+  private async readSources({ repository, tree }: Pick<OpenSite, 'repository' | 'tree'>, paths: string[]): Promise<Map<string, string | null>> {
+    // A path without an identifier is not in the repository.
     const missing = [...new Set(paths.map((path) => tree.blobs[path]))].filter((blob) => blob && !this.sources.has(blob))
     if (missing.length > 0) {
       const texts = await this.inspector.readTexts(repository, missing)
@@ -178,7 +189,8 @@ export class ContentWorkspace {
     const config = inspection.config!.content!
     const site: OpenSite = {
       packageManifest, config, destination: await readDestination({ repository, tree, packageManifest, config }), key, repository, pagesPrefix: status.pagesPrefix ?? '', head: tree.head, tree, remote, drafts,
-      definition: readDefinition(remote.get('bro/sections.json')),
+      definition: readDefinition(remote.get('bro/sections.json')), languages: readLanguageSettings(config),
+      layout: await describeLayout((await this.readSources({ repository, tree }, [layoutPath])).get(layoutPath) ?? null),
     }
     // Drafts that already match GitHub were published, here or by someone else.
     const published = await Promise.all([...drafts.values()].map(async (draft) => (await isPublished(site, draft) ? [draft.path] : [])))
@@ -208,16 +220,33 @@ export class ContentWorkspace {
     return result
   }
 
-  private async apply(site: OpenSite, action: Exclude<ContentAction, { type: 'open' | 'publish' | 'change-destination' }>): Promise<string | undefined> {
+  private async apply(site: OpenSite, action: Exclude<ContentAction, { type: 'open' | 'publish' | 'change-destination' | 'change-languages' }>): Promise<string | undefined> {
     switch (action.type) {
       case 'create-page': {
         if (!action.title.trim()) throw new CmsError('title-required')
-        requireFreeAddress(site, action.slug)
+        requireFreeAddress(site, action.slug, action.language)
         return void await this.write(site, pagePath(action.slug), json(newPage(action.title.trim(), site.definition)))
       }
+      case 'create-translation': return void await this.createTranslation(site, action)
+      case 'link-translation': {
+        if (!activeLanguages(site)) throw new CmsError('languages-invalid')
+        return void await this.updateGroups(site, (pages) => linkPages(pages, action.slug, action.other))
+      }
+      case 'unlink-translation': {
+        const text = readText(site, pagePath(action.slug))
+        if (text === null) throw new CmsError('content-missing')
+        // A developer can have written a value that is not a group, such as a blank text.
+        if (usableGroup(readGroup(text)) === undefined) await this.write(site, pagePath(action.slug), changeGroup(text, undefined))
+        return void await this.updateGroups(site, (pages) => unlinkPage(pages, action.slug))
+      }
       case 'save-page': {
-        if (readText(site, pagePath(action.slug)) === null) throw new CmsError('content-missing')
-        return void await this.write(site, pagePath(action.slug), json(action.document), { base: action.base })
+        const text = readText(site, pagePath(action.slug))
+        if (text === null) throw new CmsError('content-missing')
+        // The editor can be older than a change of the translations, also when another tab has made it.
+        const stored = (await this.loadDrafts(site.key)).get(pagePath(action.slug))?.content
+        const latest = typeof stored === 'string' ? stored : site.remote.get(pagePath(action.slug)) ?? text
+        const document = withGroup(action.document, readGroup(latest) ?? undefined)
+        return void await this.write(site, pagePath(action.slug), json(document), { base: action.base })
       }
       case 'move-page': return void await this.movePage(site, action.slug, action.newSlug)
       case 'delete-page': return void await this.deletePage(site, action.slug)
@@ -232,14 +261,43 @@ export class ContentWorkspace {
     }
   }
 
+  /** The new Page starts with the content of the original. */
+  private async createTranslation(site: OpenSite, { source, title, slug, language }: Extract<ContentAction, { type: 'create-translation' }>): Promise<void> {
+    if (!title.trim()) throw new CmsError('title-required')
+    if (!activeLanguages(site)) throw new CmsError('languages-invalid')
+    const original = readText(site, pagePath(source))
+    if (original === null) throw new CmsError('content-missing')
+    requireFreeAddress(site, slug, language)
+    let document
+    try {
+      document = readPageDocument(original)
+    } catch (error) {
+      throw new CmsError('content-invalid', error instanceof Error ? error.message : undefined)
+    }
+    await this.write(site, pagePath(slug), json(withGroup({ ...document, title: title.trim() }, undefined)))
+    await this.updateGroups(site, (pages) => linkPages(pages, source, slug))
+  }
+
+  /** Changes the translation groups, then removes the changes that no longer have an effect. */
+  private async updateGroups(site: OpenSite, update: (pages: GroupedPage[]) => GroupedPage[] = (pages) => pages): Promise<void> {
+    const pages = readGroups(site)
+    const groups = new Map(settleGroups(update(pages), publishedGroups(site)).map(({ slug, group }) => [slug, group]))
+    for (const { slug, group } of pages) {
+      const newGroup = groups.get(slug)
+      if (newGroup === group) continue
+      const path = pagePath(slug)
+      await this.write(site, path, changeGroup(readText(site, path)!, newGroup))
+    }
+  }
+
   private async deletePage(site: OpenSite, slug: string): Promise<void> {
     const path = pagePath(slug)
-    // The published file of this Page: after a move, the one it started from.
-    const origin = site.drafts.get(path)?.movedFrom ?? (isPublishedPage(site, path) ? path : undefined)
+    const origin = publishedFile(site, path)
     await this.write(site, path, null)
     const draft = origin === undefined ? undefined : site.drafts.get(origin)
     if (draft) saveDraft(site, { ...draft, wasDeleted: true })
     await this.followPages(site, new Map([[slug, null]]))
+    await this.updateGroups(site)
   }
 
   /** Moves a Page with its subpages. */
@@ -248,11 +306,10 @@ export class ContentWorkspace {
     if (newSlug === slug) return
     const moves = planPageMove(pageSlugs(site), slug, newSlug)
     const moving = new Set(moves.map((move) => move.slug))
-    for (const move of moves) requireFreeAddress(site, move.newSlug, moving)
+    for (const move of moves) requireFreeAddress(site, move.newSlug, languageOf(move.slug, activeLanguages(site)), moving)
     for (const move of moves) {
       const path = pagePath(move.slug)
-      // After several moves, the origin is the file that exists on GitHub.
-      const origin = site.drafts.get(path)?.movedFrom ?? (isPublishedPage(site, path) ? path : undefined)
+      const origin = publishedFile(site, path)
       await this.write(site, pagePath(move.newSlug), readText(site, path), { movedFrom: origin })
       await this.write(site, path, null)
       await this.updateMenus(site, (menus) => followPagesInMenus(menus, new Map([[move.slug, move.newSlug]])))
@@ -275,12 +332,7 @@ export class ContentWorkspace {
     })
     // Read before the drafts disappear. A Page that has only moved away keeps its menu items and redirects.
     const deleted = discarded.map(({ file }) => file).filter((file) => isDeletedPage(site, file))
-    discarded.forEach(({ file }) => site.drafts.delete(file))
-    for (const { file } of discarded) {
-      const remote = remoteContent(site, file)
-      // The Page published here has moved elsewhere, and that change stays.
-      if (remote !== null && hasMovedAway(site, file)) saveDraft(site, { path: file, base: remote, content: null })
-    }
+    removeDrafts(site, discarded.map(({ file }) => file))
     const newSlugs = new Map<string, string | null>()
     for (const { file, movedFrom, isNewPage } of discarded.filter((entry) => entry.file.startsWith(pagesDirectory))) {
       // Someone may have deleted the previous file on GitHub.
@@ -290,6 +342,8 @@ export class ContentWorkspace {
     await this.followPages(site, newSlugs)
     await this.restoreRedirectsReplacedBy(site, newSlugs)
     await this.restoreReferences(site, new Set(deleted.map(pageSlug)))
+    const restored = findRestored(site, discarded.map(({ file }) => file))
+    await this.updateGroups(site, (pages) => restoreLinks(pages, restored))
   }
 
   /** Brings back the published menu items and redirects of Pages whose deletion has been discarded. */
@@ -298,7 +352,7 @@ export class ContentWorkspace {
     const menus = parseSiteMenus(remoteContent(site, navigationPath))
     if (menus) {
       const published = followPagesInMenus(menus, pendingSlugs(site))
-      await this.updateMenus(site, (current) => restoreMenuItems(current, published, slugs))
+      await this.updateMenus(site, (current) => restoreMenuItems(current, published, slugs, activeLanguages(site)))
     }
     const redirects = parseSiteRedirects(remoteContent(site, redirectsPath))
     if (!redirects) return
@@ -404,25 +458,63 @@ export class ContentWorkspace {
     const site = await this.read(owner, name)
     const { commit, areSecretsLeft } = await changeDestination(this.inspector, site, change)
     if (!commit) return { ...createView(site), areSecretsLeft }
-    // Continue from the known result, as after a publication.
     site.head = commit.head
-    for (const { path, content } of commit.files) {
-      delete site.tree.blobs[path]
-      if (typeof content === 'string') site.tree.blobs[path] = await gitBlobId(content)
-      if (path === configPath) site.config = content as string
-    }
-    site.tree.files = Object.keys(site.tree.blobs)
+    await this.recordFiles(site, commit.files)
     site.destination = await readDestination(site)
     return { ...createView(site), areSecretsLeft }
+  }
+
+  /** Rereads the site first. Drafts are neither published nor lost. */
+  private async changeLanguages({ repository: { owner, name } }: OpenSite, settings: LanguageSettings | null, replaceAdapter: boolean): Promise<OpenSite> {
+    const site = await this.read(owner, name)
+    const languages = settings && requireLanguageSettings(settings)
+    const layout = usableLayout(site)
+    const files: FileChange[] = []
+    if (languages) {
+      // The build reads what is on GitHub now; the drafts will be published later.
+      const states = [{ ...site, drafts: new Map() }, site]
+      requireUnusedLanguages(states, languages)
+      for (const state of states) requireValidLanguages(state, languages)
+      const updates = languageAdapterUpdates(site)
+      if (updates.length > 0) requireValidSubpages(states[0])
+      if (!replaceAdapter && updates.some(({ isCustom }) => isCustom)) throw new CmsError('adapter-changed')
+      files.push(...updates.map(({ path }) => ({ path, content: siteFile(path) })))
+      if (layout.update !== null) files.push({ path: layoutPath, content: layout.update })
+    }
+    const config = writeLanguageSettings(site.config, languages)
+    // The format chosen by a developer is not a difference.
+    if (!isSameJson(JSON.parse(config), JSON.parse(site.config))) files.unshift({ path: configPath, content: config })
+    if (files.length === 0) return site
+    const commit = await this.inspector.commit(site.repository, site.head, files, languages ? 'Set the languages of the site' : 'Turn off the languages of the site')
+    site.head = commit.head
+    await this.recordFiles(site, files)
+    site.languages = languages
+    if (languages && layout.update !== null) site.layout = { ...layout, state: 'ready', update: null }
+    return site
+  }
+
+  /** Continues from the known result of a commit: GitHub may take a moment to return it. */
+  private async recordFiles(site: OpenSite, files: FileChange[]): Promise<void> {
+    for (const { path, content } of files) {
+      delete site.tree.blobs[path]
+      if (typeof content !== 'string') continue
+      const blob = await gitBlobId(content)
+      site.tree.blobs[path] = blob
+      this.sources.set(blob, content)
+      if (path === configPath) site.config = content
+    }
+    const removed = new Set(files.filter(({ content }) => content === null).map(({ path }) => path))
+    site.tree.files = [...new Set([...site.tree.files, ...files.map(({ path }) => path)])].filter((path) => !removed.has(path))
   }
 
   /** Returns the site after rereading it. */
   private async publish({ repository: { owner, name } }: OpenSite, replaceAdapter: boolean): Promise<OpenSite> {
     const site = await this.read(owner, name)
-    const { changes, redirectProblems, addedSupportFiles, adapterUpdates: updates } = createView(site)
+    const { changes, redirectProblems, addedSupportFiles, adapterUpdates: updates, translationConflicts } = createView(site)
     if (changes.some(({ conflict }) => conflict)) throw new CmsError('content-conflict')
     if (redirectProblems > 0 || changes.some(({ problems }) => problems > 0)) throw new CmsError('content-incomplete')
     if (changes.length === 0) return site
+    if (translationConflicts.length > 0) throw new CmsError('translation-conflict', translationConflicts.flat().join(', '))
     requireValidContent(site, changes, updates.length > 0)
     if (!replaceAdapter && updates.some(({ isCustom }) => isCustom)) throw new CmsError('adapter-changed')
 
@@ -435,10 +527,8 @@ export class ContentWorkspace {
     ]
     const commit = await this.inspector.commit(site.repository, site.head, [...files, ...support], `Update site content\n\n${lines.join('\n')}\n`)
 
-    // Continue from the known result: GitHub may take a moment to return the new commit.
     site.head = commit.head
-    site.tree.files.push(...addedSupportFiles)
-    updates.forEach(({ path }) => { site.tree.blobs[path] = adapterVersions[path].at(-1)! })
+    await this.recordFiles(site, support)
     for (const { path, content } of files) {
       if (typeof content === 'string') site.remote.set(path, content)
       else if (content === null) {
@@ -460,7 +550,9 @@ export class ContentWorkspace {
 
 function createView(site: OpenSite): ContentView {
   const developed = developerPages(site)
-  const pages = pageSlugs(site).map((slug) => createPageView(site, slug, developed))
+  const languages = activeLanguages(site)
+  const groups = languages ? readGroups(site) : []
+  const pages = pageSlugs(site).map((slug) => createPageView(site, slug, developed, groups))
   const menus = readMenus(site)
   const redirects = readSiteRedirects(site)
   return {
@@ -472,14 +564,21 @@ function createView(site: OpenSite): ContentView {
       .filter((path) => path.startsWith('public/') && imageTypes[extension(path)])
       .map(imageAddress).sort(),
     developerPages: developed.map(({ address }) => address),
-    changes: createChanges(site, pages, menus),
+    languages: site.languages, languageLayout: usableLayout(site).state, hasSiteLayout: site.layout.isWrapped, languageAdapterUpdates: languageAdapterUpdates(site),
+    translationConflicts: findTranslationConflicts(groups.map(({ slug, group }) => ({ slug, translationGroup: group })), languages),
+    changes: createChanges(site, pages, menus, groups),
   }
 }
 
-function createPageView(site: OpenSite, slug: string, developed: DeveloperPage[]): PageView {
+function createPageView(site: OpenSite, slug: string, developed: DeveloperPage[], groups: GroupedPage[]): PageView {
   const path = pagePath(slug)
   const address = pageAddress(slug, site.pagesPrefix)
+  const languages = activeLanguages(site)
+  const language = languageOf(slug, languages)
+  const translations = findTranslations(groups, slug)
   const common = {
+    language, translations: Object.fromEntries([languages?.default, ...languages?.others ?? []].filter((code) => code !== undefined && code !== language)
+      .map((code) => [code, translations.find((page) => page.language === code)?.slug ?? null])),
     slug, address, source: remoteContent(site, path), overriddenBy: developed.find((page) => page.address === address)?.file ?? null,
     state: !site.drafts.has(path) ? 'published' as const : remoteContent(site, path) === null ? 'new' as const : 'modified' as const,
   }
@@ -493,7 +592,7 @@ function createPageView(site: OpenSite, slug: string, developed: DeveloperPage[]
   }
 }
 
-function createChanges(site: OpenSite, pages: PageView[], menus: Menu[] | null): ContentChange[] {
+function createChanges(site: OpenSite, pages: PageView[], menus: Menu[] | null, groups: GroupedPage[]): ContentChange[] {
   const menuProblems = menus ? countMenuProblems(menus, new Set(pages.map(({ slug }) => slug))) : 0
   const drafts = [...site.drafts.values()].filter((draft) => isNeeded(site, draft))
   const origins = new Set(drafts.map(({ path }) => findOrigin(site, path)))
@@ -501,7 +600,7 @@ function createChanges(site: OpenSite, pages: PageView[], menus: Menu[] | null):
     const remote = remoteContent(site, path)
     const origin = findOrigin(site, path)
     const change = {
-      path, discardedWith: [] as string[], conflict: remote !== base || (origin !== undefined && remoteContent(site, origin.path) !== origin.base),
+      path, discardedWith: [] as string[], unlinkedPages: [] as string[], conflict: remote !== base || (origin !== undefined && remoteContent(site, origin.path) !== origin.base),
       kind: movedFrom !== undefined ? 'moved' as const : content === null ? 'deleted' as const : remote === null ? 'added' as const : 'modified' as const,
     }
     if (path === navigationPath) return { ...change, subject: 'menus' as const, name: 'Menu', problems: menuProblems }
@@ -513,7 +612,9 @@ function createChanges(site: OpenSite, pages: PageView[], menus: Menu[] | null):
     const page = pages.find((candidate) => candidate.slug === slug)
     const linked = findDiscarded(site, path).slice(1).filter((other) => readText(site, other) !== null).map(pageSlug)
     return {
-      ...change, discardedWith: linked.map((other) => pages.find((candidate) => candidate.slug === other)?.title || other), subject: 'page' as const, name: page?.title || slug, problems: page?.problems.length ?? 0,
+      ...change, language: languageOf(slug, activeLanguages(site)),
+      unlinkedPages: findUnlinked(site, path, groups).map((other) => pages.find((candidate) => candidate.slug === other)?.title || other),
+      discardedWith: linked.map((other) => pages.find((candidate) => candidate.slug === other)?.title || other), subject: 'page' as const, name: page?.title || slug, problems: page?.problems.length ?? 0,
       ...(movedFrom !== undefined && { previousAddress: pageAddress(pageSlug(movedFrom), site.pagesPrefix) }),
       ...(replacesPage(site, path) && { replacedPage: readTitle(remote!) ?? slug }),
     }
@@ -532,6 +633,43 @@ function findDiscarded(site: OpenSite, path: string): string[] {
     if (movedFrom !== undefined && site.drafts.has(movedFrom) && !paths.includes(movedFrom)) paths.push(movedFrom)
   }
   return paths
+}
+
+/** Removes drafts, except for the departure of a Page that is still published there and has moved elsewhere. */
+function removeDrafts(site: OpenSite, files: string[]): void {
+  files.forEach((file) => site.drafts.delete(file))
+  for (const file of files) {
+    const remote = remoteContent(site, file)
+    if (remote !== null && hasMovedAway(site, file)) saveDraft(site, { path: file, base: remote, content: null })
+  }
+}
+
+/** Pages that are again as published after their drafts have been removed. */
+function findRestored(site: OpenSite, files: string[]): Set<string> {
+  return new Set(files.filter((file) => file.startsWith(pagesDirectory) && !site.drafts.has(file) && site.remote.has(file)).map(pageSlug))
+}
+
+/** Pages that lose a translation, or their place among the translations, when a change is discarded. */
+function findUnlinked(site: OpenSite, path: string, groups: GroupedPage[]): string[] {
+  if (groups.every(({ group, publishedGroup }) => group === undefined && publishedGroup === undefined)) return []
+  const files = findDiscarded(site, path)
+  const after = { ...site, drafts: new Map(site.drafts) }
+  removeDrafts(after, files)
+  const result = settleGroups(restoreLinks(readGroups(after), findRestored(after, files)), publishedGroups(site))
+  const find = (slug: string) => result.find((page) => page.slug === slug)
+  /** A moved Page returns to its published address. */
+  const slugAfter = (slug: string) => {
+    const { movedFrom } = (files.includes(pagePath(slug)) && site.drafts.get(pagePath(slug))) || {}
+    return movedFrom === undefined ? slug : pageSlug(movedFrom)
+  }
+  return groups.filter((page) => {
+    const left = files.includes(pagePath(page.slug)) ? undefined : find(page.slug)
+    return left && findTranslations(groups, page.slug).some((other) => {
+      const otherLeft = find(slugAfter(other.slug))
+      const isLost = otherLeft && (left.group === undefined || left.group !== otherLeft.group)
+      return isLost && (files.includes(pagePath(other.slug)) || left.group !== page.group)
+    })
+  }).map(({ slug }) => slug)
 }
 
 function saveDraft(site: OpenSite, draft: Draft): void {
@@ -579,24 +717,72 @@ function requireValidContent(site: OpenSite, changes: ContentChange[], isAdapter
     for (const { path, subject, kind } of changes) {
       if (subject === 'page' && kind !== 'deleted') parsePage(JSON.parse(readText(site, path)!), site.definition, path)
     }
-    // Until its update, the adapter has ignored the files of subpages: the build has never checked them.
-    for (const slug of isAdapterUpdated ? slugs.filter((candidate) => candidate.includes('/')) : []) {
+    if (isAdapterUpdated) requireValidSubpages(site)
+    if (site.languages === 'invalid') parseLanguages(JSON.parse(site.config).languages)
+    checkTranslations(readTranslatablePages(site), activeLanguages(site))
+    // Page changes can also invalidate menus and redirects that were not edited.
+    parseRedirects(JSON.parse(readText(site, redirectsPath) ?? '[]'), slugs)
+    parseNavigation(JSON.parse(readText(site, navigationPath) ?? '[]'), slugs, navigationPath, activeLanguages(site))
+  } catch (error) {
+    throw error instanceof CmsError ? error : new CmsError('content-invalid', error instanceof Error ? error.message : undefined)
+  }
+}
+
+/** Until its update, an old adapter has ignored the files of subpages: the build has never checked them. */
+function requireValidSubpages(site: OpenSite): void {
+  try {
+    for (const slug of pageSlugs(site).filter((candidate) => candidate.includes('/'))) {
       const path = pagePath(slug)
       if (!isValidSlug(slug)) throw new Error(`${path} has an invalid file name`)
       parsePage(JSON.parse(readText(site, path)!), site.definition, path)
     }
-    // Page changes can also invalidate menus and redirects that were not edited.
-    parseRedirects(JSON.parse(readText(site, redirectsPath) ?? '[]'), slugs)
-    parseNavigation(JSON.parse(readText(site, navigationPath) ?? '[]'), slugs)
   } catch (error) {
     throw new CmsError('content-invalid', error instanceof Error ? error.message : undefined)
   }
 }
 
-/** `leaving` are the slugs that the same action makes free. */
-function requireFreeAddress(site: OpenSite, slug: string, leaving: ReadonlySet<string> = new Set()): void {
+function requireLanguageSettings(settings: LanguageSettings): LanguageSettings {
+  try {
+    return parseLanguages(settings)!
+  } catch (error) {
+    throw new CmsError('languages-invalid', error instanceof Error ? error.message : undefined)
+  }
+}
+
+/** Pages of a removed language would become second Pages of the default one. */
+function requireUnusedLanguages(states: OpenSite[], languages: LanguageSettings): void {
+  const previous = activeLanguages(states[0])
+  for (const code of previous?.others.filter((other) => !languages.others.includes(other)) ?? []) {
+    // A moved Page counts once, although its address is different on GitHub and in the drafts.
+    const pages = new Set(states.flatMap((site) => pageSlugs(site).filter((slug) => languageOf(slug, previous) === code)
+      .map((slug) => publishedFile(site, pagePath(slug)) ?? `new ${slug}`)))
+    if (pages.size > 0) throw new CmsError('language-in-use', `${code}: ${pages.size}`)
+  }
+}
+
+/** Refuses languages with which the content would be invalid. */
+function requireValidLanguages(site: OpenSite, languages: LanguageSettings): void {
+  const pages = readTranslatablePages(site)
+  const conflicts = findTranslationConflicts(pages, languages).flat()
+  if (conflicts.length > 0) throw new CmsError('translation-conflict', conflicts.join(', '))
+  const menus = readMenus(site) ?? []
+  const [name] = findMenuConflicts(menus, languages)
+  if (name !== undefined) throw new CmsError('menu-conflict', name)
+  try {
+    checkTranslations(pages, languages)
+    const invalid = menus.find(({ language }) => language !== undefined && !isLanguageCode(language))
+    if (invalid) throw new Error(`${navigationPath}: ${invalid.name} has an invalid language`)
+  } catch (error) {
+    throw new CmsError('content-invalid', error instanceof Error ? error.message : undefined)
+  }
+}
+
+/** Without a language, the default one is expected. `leaving` are the slugs that the same action makes free. */
+function requireFreeAddress(site: OpenSite, slug: string, language: string | undefined, leaving: ReadonlySet<string> = new Set()): void {
   if (!isValidSlug(slug)) throw new CmsError('address-invalid', slug)
   const address = pageAddress(slug, site.pagesPrefix)
+  const languages = activeLanguages(site)
+  if (languages && languageOf(slug, languages) !== (language ?? languages.default)) throw new CmsError('address-other-language', address)
   const isUsed = !leaving.has(slug) && pageSlugs(site).includes(slug)
   if (isUsed || developerPages(site).some((page) => page.address === address)) throw new CmsError('address-taken', address)
 }
@@ -632,6 +818,11 @@ function siteFiles(site: OpenSite): string[] {
   })
 }
 
+/** File on GitHub of a Page: after one or more moves, the one it started from. Undefined for a new Page. */
+function publishedFile(site: OpenSite, path: string): string | undefined {
+  return site.drafts.get(path)?.movedFrom ?? (isPublishedPage(site, path) ? path : undefined)
+}
+
 /** False for a new Page at the address of a published one that has moved. */
 function isPublishedPage(site: OpenSite, path: string): boolean {
   return remoteContent(site, path) !== null && !hasMovedAway(site, path)
@@ -657,12 +848,83 @@ function replacesPage(site: OpenSite, path: string): boolean {
 /** Adapter files to update, because earlier versions ignore subpages. */
 function adapterUpdates(site: OpenSite): AdapterUpdate[] {
   // Subpages can also come from a developer: menus and redirects can name them only with a recent adapter.
-  if (!pageSlugs(site).some((slug) => slug.includes('/'))) return []
-  const updates = findAdapterUpdates(site.tree.blobs)
-  // A custom adapter on a Site that already has subpages is expected to support them, unless the file that reads them is an old one.
+  const hasSubpages = pageSlugs(site).some((slug) => slug.includes('/'))
   const hasPublished = [...site.remote.keys()].some((path) => path.startsWith(pagesDirectory) && pageSlug(path).includes('/'))
-  const isOutdated = updates.some(({ path, isCustom }) => path === 'bro/astro/content.ts' && !isCustom)
-  return updates.filter(({ isCustom }) => !isCustom || !hasPublished || isOutdated)
+  const updates = [
+    ...hasSubpages ? findAdapterUpdates(site.tree.blobs, 'subpages', hasPublished) : [], ...activeLanguages(site) ? languageAdapterUpdates(site) : [],
+  ]
+  return [...new Map(updates.map((update) => [update.path, update])).values()]
+}
+
+/** Adapter files to update for the languages, whether they are already on or about to be. */
+function languageAdapterUpdates(site: OpenSite): AdapterUpdate[] {
+  return findAdapterUpdates(site.tree.blobs, 'languages', activeLanguages(site) !== null)
+}
+
+/** The new layout needs the current `content.ts` and two components, which an adapter kept as its developer wrote it can lack. */
+function usableLayout(site: OpenSite): BroLayout {
+  const updated = languageAdapterUpdates(site).map(({ path }) => path)
+  const content = 'bro/astro/content.ts'
+  const isSupported = (updated.includes(content) || site.tree.blobs[content] === adapterVersions[content].at(-1))
+    && ['bro/astro/BroLanguages.astro', 'bro/astro/BroAlternates.astro'].every((path) => updated.includes(path) || site.tree.blobs[path] !== undefined)
+  return site.layout.update === null || isSupported ? site.layout : { ...site.layout, state: 'custom', update: null }
+}
+
+/** With invalid settings, content is still editable as if the Site had one language. */
+function activeLanguages({ languages }: OpenSite): LanguageSettings | null {
+  return languages === 'invalid' ? null : languages
+}
+
+/** Any value that a developer wrote as the group; undefined without one. In an unreadable file that names one, null. */
+function readGroup(text: string): unknown {
+  // Most Pages have no group: do not parse them.
+  if (!text.includes('"translationGroup"')) return undefined
+  try {
+    return (JSON.parse(text) as { translationGroup?: unknown } | null)?.translationGroup
+  } catch {
+    return null
+  }
+}
+
+function withGroup(page: PageDocument, group: unknown): PageDocument {
+  const { translationGroup: _previous, ...others } = page
+  return (group === undefined ? others : { ...others, translationGroup: group }) as PageDocument
+}
+
+/** Text of a Page with another group, or with none. */
+function changeGroup(text: string, group: string | undefined): string {
+  let page: unknown
+  try {
+    page = JSON.parse(text)
+  } catch (error) {
+    throw new CmsError('content-invalid', error instanceof Error ? error.message : undefined)
+  }
+  if (typeof page !== 'object' || page === null) throw new CmsError('content-invalid')
+  return json(withGroup(page as PageDocument, group))
+}
+
+function readTranslatablePages(site: OpenSite): { slug: string; translationGroup: unknown }[] {
+  return pageSlugs(site).map((slug) => ({ slug, translationGroup: readGroup(readText(site, pagePath(slug))!) }))
+}
+
+function readGroups(site: OpenSite): GroupedPage[] {
+  const languages = activeLanguages(site)
+  return readTranslatablePages(site).filter(({ translationGroup }) => translationGroup !== null).map(({ slug, translationGroup }) => {
+    const path = pagePath(slug)
+    const origin = publishedFile(site, path)
+    return {
+      slug, language: languageOf(slug, languages), group: usableGroup(translationGroup),
+      publishedGroup: usableGroup(readGroup((origin && site.remote.get(origin)) ?? '')),
+    }
+  })
+}
+
+function publishedGroups({ remote }: OpenSite): string[] {
+  return [...remote].flatMap(([path, text]) => (path.startsWith(pagesDirectory) ? usableGroup(readGroup(text)) ?? [] : []))
+}
+
+function usableGroup(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined
 }
 
 /** New slug of each published Page that has moved, or null when it has been deleted. */

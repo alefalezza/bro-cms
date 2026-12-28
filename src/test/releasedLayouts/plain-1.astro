@@ -1,0 +1,17 @@
+---
+import BroArea from '../../bro/astro/BroArea.astro'
+import { websiteName, type BroPage } from '../../bro/astro/content'
+
+const { page } = Astro.props as { page: BroPage }
+---
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{`${page.title} | ${websiteName}`}</title>
+  </head>
+  <body>
+    <main><BroArea page={page} /></main>
+  </body>
+</html>

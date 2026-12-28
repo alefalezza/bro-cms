@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { PageDocument, Section } from '../../../site/bro/astro/contract'
 import type { PageView } from '../../content/contentView'
 import { isBelow, joinSlug, lastSegment, parentSlug } from '../../content/pageTree'
@@ -8,10 +8,12 @@ import { ErrorMessage } from '../ErrorMessage'
 import { AddressFields } from './AddressFields'
 import { PagePreview } from './PagePreview'
 import { menusPath, pagePath, redirectsPath, useContent } from './contentContext'
-import { countText, problemText } from './contentText'
+import { countText, languageLabel, problemText } from './contentText'
 import { addressKey } from '../../../site/bro/astro/redirects-contract'
 import { SaveStatus } from './SaveStatus'
 import { SectionList } from './SectionList'
+import { Translations, type NewTranslation } from './Translations'
+import { firstLevel, languageQuery } from './useSiteLanguage'
 
 export function PageEditor() {
   const slug = (useParams()['*'] ?? '').replace(/\/$/, '')
@@ -19,11 +21,12 @@ export function PageEditor() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [wasPreviewClosed, setWasPreviewClosed] = useState(false)
   const page = view.pages.find((candidate) => candidate.slug === slug)
+  const created = useLocation().state as NewTranslation | null
 
   return (
     <section className={isPreviewOpen && page?.document ? 'with-preview' : undefined}>
       <div>
-        <Link to={`${baseUrl}/pages`}>← Tutte le pagine</Link>
+        <Link to={`${baseUrl}/pages${languageQuery(page?.language, view.languages)}`}>← Tutte le pagine</Link>
         {!page && <p>Questa pagina non esiste.</p>}
         {page && !page.document && (
           <div className="error-message" role="alert">
@@ -33,6 +36,12 @@ export function PageEditor() {
         {page?.document && (
           <>
             {!isPreviewOpen && <button type="button" className="btn-secondary open-preview" autoFocus={wasPreviewClosed} onClick={() => setIsPreviewOpen(true)}>Mostra anteprima</button>}
+            {created?.isNewTranslation && page.state === 'new' && (
+              <p className="notice">
+                Il testo è ancora quello della pagina originale: traducilo prima di pubblicare e controlla dove portano i suoi collegamenti.
+                {created.isOriginalChanged && ' Anche la pagina originale risulta modificata, perché ora è collegata a questa.'}
+              </p>
+            )}
             <PageForm key={slug} page={page} saved={page.document} />
           </>
         )}
@@ -64,7 +73,7 @@ function PageForm({ page, saved }: { page: PageView; saved: PageDocument }) {
   return (
     <>
       <div className="page-heading">
-        <div><h3>{document.title || 'Senza titolo'}</h3><span className="secondary">{page.address}</span></div>
+        <div><h3>{document.title || 'Senza titolo'}</h3><span className="secondary">{page.language && `${languageLabel(page.language)} · `}{page.address}</span></div>
         <SaveStatus path={pagePath(page.slug)} />
       </div>
       {page.overriddenBy && (
@@ -113,6 +122,7 @@ function PageForm({ page, saved }: { page: PageView; saved: PageDocument }) {
         ))}
       </div>
 
+      {page.language && <Translations page={page} />}
       <PageSettings page={page} />
     </>
   )
@@ -131,6 +141,9 @@ function PageSettings({ page }: { page: PageView }) {
   const [name, setName] = useState(lastSegment(page.slug))
   const slug = joinSlug(parent, name)
   const [error, setError] = useState<unknown>(null)
+  const root = firstLevel(page.language, view.languages)
+  /** The address of the home of a language is its code. */
+  const isFixed = root !== '' && page.slug === root
 
   const move = async (event: FormEvent) => {
     event.preventDefault()
@@ -155,12 +168,13 @@ function PageSettings({ page }: { page: PageView }) {
   const remove = async () => {
     const redirects = view.redirects?.filter(({ slug }) => slug === page.slug).length ?? 0
     const redirectWarning = redirects > 0 ? ` Verrà eliminato anche ciò che vi porta: ${countText(redirects, 'redirect', 'redirect')}.` : ''
-    const subpagesText = subpages > 0 ? ` ${subpages === 1 ? 'Resta al suo indirizzo' : 'Restano ai loro indirizzi'} ${countText(subpages, 'sottopagina', 'sottopagine')}.` : ''
+    // The Pages of a language are beside its home, not below it.
+    const subpagesText = subpages > 0 && !isFixed ? ` ${subpages === 1 ? 'Resta al suo indirizzo' : 'Restano ai loro indirizzi'} ${countText(subpages, 'sottopagina', 'sottopagine')}.` : ''
     if (!window.confirm(`Eliminare la pagina “${page.title}”? Verranno tolte anche le voci di menu che la aprono.${redirectWarning}${subpagesText}`)) return
     setError(null)
     try {
       await run({ type: 'delete-page', slug: page.slug })
-      navigate(`${baseUrl}/pages`)
+      navigate(`${baseUrl}/pages${languageQuery(page.language, view.languages)}`)
     } catch (cause) {
       setError(cause)
     }
@@ -168,17 +182,19 @@ function PageSettings({ page }: { page: PageView }) {
 
   return (
     <details className="card">
-      <summary>Indirizzo ed eliminazione</summary>
+      <summary>{isFixed ? 'Eliminazione' : 'Indirizzo ed eliminazione'}</summary>
       <form className="form" onSubmit={move}>
-        <AddressFields parent={parent} name={name} moving={page.slug} onParentChange={setParent} onNameChange={setName} />
+        {isFixed ? <p className="secondary">Questa è la pagina iniziale della lingua: il suo indirizzo non cambia.</p> : <>
+        <AddressFields language={page.language} parent={parent} name={name} moving={page.slug} onParentChange={setParent} onNameChange={setName} />
         <p className="secondary address-preview">
           Nuovo indirizzo: {pageAddress(slug, view.pagesPrefix)}. I menu si aggiornano da soli. Se la pagina è già pubblicata, il vecchio indirizzo continuerà a portare qui.
-          {' '}“index” al primo livello è la pagina iniziale.
+          {root === '' && ' “index” al primo livello è la pagina iniziale.'}
         </p>
+        </>}
         {error !== null && <ErrorMessage error={error} />}
-        {hasFailed && <p className="notice">Alcune modifiche non sono ancora salvate in questo browser: salvale prima di cambiare l’indirizzo.</p>}
+        {hasFailed && !isFixed && <p className="notice">Alcune modifiche non sono ancora salvate in questo browser: salvale prima di cambiare l’indirizzo.</p>}
         <div className="actions">
-          <button type="submit" className="btn-secondary" disabled={!name || slug === page.slug || isLocked || isUnsaved}>Cambia indirizzo</button>
+          {!isFixed && <button type="submit" className="btn-secondary" disabled={!name || slug === page.slug || isLocked || isUnsaved}>Cambia indirizzo</button>}
           <button type="button" className="btn-danger" disabled={isLocked || areListsUnsaved} onClick={remove}>Elimina pagina</button>
         </div>
       </form>

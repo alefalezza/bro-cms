@@ -1,4 +1,5 @@
-import { isMenuAddress, type Menu, type MenuItem } from '../../site/bro/astro/contract'
+import { isMenuAddress, menuLanguage, type Menu, type MenuItem } from '../../site/bro/astro/contract'
+import type { LanguageSettings } from '../../site/bro/astro/languages'
 import type { PageNode } from './pageTree'
 
 /** Position of an item: the index at each level, from the root. */
@@ -78,13 +79,40 @@ export function followPagesInMenus(menus: Menu[], newSlugs: ReadonlyMap<string, 
   return menus.map((menu) => ({ ...menu, pageTree: follow(menu.pageTree) }))
 }
 
+/** Menus of different languages can have the same name. */
+export function isSameMenu(first: Menu, second: Menu, languages: LanguageSettings | null): boolean {
+  return first.name === second.name && menuLanguage(first, languages) === menuLanguage(second, languages)
+}
+
+/** Names that two menus of the same language would have. */
+export function findMenuConflicts(menus: Menu[], languages: LanguageSettings | null): string[] {
+  return [...new Set(menus.filter((menu, index) => menus.slice(0, index).some((other) => isSameMenu(other, menu, languages))).map(({ name }) => name))]
+}
+
+/**
+ * Copies a menu for another language. Items lead to the translations, where they exist, and take their titles
+ * unless the User had chosen a different text. `translate` returns the translation of a Page, or null.
+ */
+export function translateMenu(
+  menu: Menu, language: string, titleOf: (slug: string) => string | undefined, translate: (slug: string) => { slug: string; title: string } | null,
+): Menu {
+  const copy = (items: MenuItem[]): MenuItem[] => items.map((item) => {
+    const translation = item.slug === undefined ? null : translate(item.slug)
+    return {
+      ...item, children: copy(item.children),
+      ...(translation && { slug: translation.slug, label: item.label === titleOf(item.slug!) ? translation.title : item.label }),
+    }
+  })
+  return { ...menu, language, pageTree: copy(menu.pageTree) }
+}
+
 /**
  * Adds back the published items of the given Pages that are missing, below the same parent. An item takes back
  * its published children that moved up when it was removed. Every other item stays as it is.
  */
-export function restoreMenuItems(menus: Menu[], published: Menu[], slugs: ReadonlySet<string>): Menu[] {
+export function restoreMenuItems(menus: Menu[], published: Menu[], slugs: ReadonlySet<string>, languages: LanguageSettings | null = null): Menu[] {
   return menus.map((menu) => {
-    const source = published.find(({ name }) => name === menu.name)
+    const source = published.find((other) => isSameMenu(other, menu, languages))
     if (!source) return menu
     // Published items of these Pages that are still in the menu are not added again.
     const key = ({ slug, label }: MenuItem) => JSON.stringify([slug, label])

@@ -26,6 +26,10 @@ Nei menu non si possono usare indirizzi `mailto:`, `tel:` o `#`.
 
 **Aggiungi un altro menu** crea per esempio un menu `footer`. Perché compaia nel sito va inserito nel codice: vedi [Mostrare un menu](10-personalizzare.md#mostrare-un-menu).
 
+## Menu in più lingue
+
+Se il sito ha più lingue, ognuna può avere i propri menu: vedi [Tradurre i menu](12-lingue.md#tradurre-i-menu).
+
 ---
 
 Avanti: [Redirect](07-redirect.md)

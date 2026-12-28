@@ -19,9 +19,7 @@ Astro sites remain standard projects that developers edit freely. Bro is opt-in:
 
 Activation and the section-based Page format are specified in `openspec/specs/site-activation` and `openspec/specs/astro-adapter`. Page editing, Menu editing, and publishing are specified in `openspec/specs/page-editing`, `menu-editing`, and `content-publishing`. The header and the sections of a Site are specified in `openspec/specs/site-navigation`.
 
-Next iteration will include:
-
-- Internationalization.
+A Site can offer its Pages and Menus in several languages. This is an option that User turns on; without it nothing changes. It is specified in `openspec/specs/site-languages`.
 
 ## Architecture
 
@@ -78,11 +76,17 @@ Website Page made of typed sections, stored in `bro/pages/<slug>.json`. The slug
 
 ### Language And Translation Group
 
-Not supported yet. Bro preserves Page properties it does not know, so developers can already store language metadata.
+The optional `languages` property of `bro/config.json` names the default language and the others. Without it the Site has one language, which Bro does not know.
+
+The first segment of a slug tells the language of a Page: with `en` among the others, `en` is the English home and `en/about` an English Page. Every other Page belongs to the default language and keeps its address. A Page cannot move to another language. `languageOf` in `site/bro/astro/languages.ts` is the only rule, shared by the CMS and the adapter.
+
+Pages with the same `translationGroup` are translations of each other. A group has at most one Page for each language, and no Page owns it: deleting one leaves the others linked. Bro writes the identifier when User creates or links a translation. Without `languages`, groups are kept in the files and ignored.
 
 ### Menu
 
 Named tree of items stored in `bro/navigation.json`. Each item links to a Page by slug or to another address. The structure of a menu is independent of the Page tree: a moved Page keeps its place in menus. The installed layout displays the menu named `main`.
+
+A menu can have a `language`; without it, it belongs to the default one. Names are unique within a language. A language without a menu shows the one of the default language.
 
 ### Redirect
 
@@ -116,6 +120,10 @@ Activation of Bro on an empty repository or an existing Astro project. It previe
 - A Page moves together with its subpages, all or none.
 - Pages whose drafts exchanged addresses are discarded together, so that no text is lost.
 - When subpages are published on a Site with an earlier adapter, the same commit updates `bro/astro/`. Files changed by a developer need confirmation.
+- Languages in use need the adapter that supports them: the commit that turns them on updates it, with the same confirmation.
+- `src/layouts/BroPage.astro` is replaced only when it is exactly a layout released by Bro. A layout changed by a developer is never replaced.
+- Changing languages is a commit of its own, which does not include unpublished changes. A language that still has Pages cannot be removed, but languages can always be turned off: no file is deleted and no address changes.
+- Publish is blocked while the language settings are invalid or a translation group has two Pages of one language, because the build would fail.
 - FTP deployments delete only files uploaded by an earlier deployment of Bro, and never store or show the credentials.
 - Page creation asks for title, parent, and address, then opens the section editor.
 - Page deletion requires named confirmation, removes the Page from menus, and keeps nested items and subpages.
@@ -124,7 +132,8 @@ Activation of Bro on an empty repository or an existing Astro project. It previe
 
 ## Deferred
 
-- Internationalization UI, validation, resolution, rendering, and translation-group operations.
+- Automatic translation, warnings when an original changes after its translation, and moving a Page to another language.
+- Site name and section labels for each language, and integration with the `i18n` option of Astro.
 - Draft branches, collaboration, locks, and merging two versions of the same file.
 - Deployment through SFTP and several destinations for one Site.
 - Standalone Asset inventory/cleanup workspace.

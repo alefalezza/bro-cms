@@ -44,7 +44,7 @@ const repository = {
 const configured: Site = { ...repository, status: 'configured', websiteName: 'Il mio sito' }
 const content: ContentView = {
   destination: { settings: null, workflow: 'missing', customBuild: false }, definition: { layouts: [], sections: [] }, branch: 'main', pagesPrefix: '', pages: [], menus: [], menusSource: null, menuProblems: 0,
-  redirects: [], redirectsSource: null, redirectProblems: 0, addedSupportFiles: [], adapterUpdates: [], siteFiles: [], images: [], developerPages: [], changes: [],
+  redirects: [], redirectsSource: null, redirectProblems: 0, addedSupportFiles: [], adapterUpdates: [], languages: null, languageLayout: 'ready', hasSiteLayout: false, languageAdapterUpdates: [], translationConflicts: [], siteFiles: [], images: [], developerPages: [], changes: [],
 }
 const preview: ActivationPreview = {
   kind: 'existing-site', head: 'abc', branch: 'main', files: ['bro/config.json'], kept: [], layouts: ['src/layouts/Base.astro'],

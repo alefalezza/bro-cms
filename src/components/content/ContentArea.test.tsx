@@ -1,51 +1,22 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { pagesWorkflow, projectCommands } from '../../activation/pagesWorkflow'
 import { CmsError } from '../../cmsError'
-import { createFakeSite, page, workflowRun } from '../../test/fakeSite'
+import { page, workflowRun } from '../../test/fakeSite'
 import type { PreviewClient } from '../../preview/previewClient'
-import type { CmsClient } from '../../worker/cmsClient'
 
 const { renderPreview } = vi.hoisted(() => ({ renderPreview: vi.fn<PreviewClient['render']>() }))
 vi.mock('../../preview/previewClient', () => ({ createPreviewClient: (): PreviewClient => ({ render: renderPreview, dispose() {} }) }))
 // jsdom has no layout, so sizes never change.
 vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
-import { ContentArea } from './ContentArea'
+import { openContentArea as open, publish } from '../../test/openContentArea'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-/** Shows the real screens on the real content logic; only GitHub and browser storage are simulated. */
-function open(path: string, files: Record<string, string> = {}) {
-  const site = createFakeSite(files)
-  const workspace = site.open()
-  const unexpected = async () => { throw new Error('Unexpected request') }
-  const api: CmsClient = {
-    setToken: unexpected, listSites: unexpected, openSite: unexpected, previewActivation: unexpected, activateSite: unexpected,
-    countDrafts: unexpected, clear: unexpected,
-    content: (...args) => workspace.execute(...args),
-    readAsset: async () => { throw new Error('No preview') },
-    readPreviewFiles: (...args) => workspace.readPreviewFiles(...args),
-    readDeployment: (...args) => workspace.readDeployment(...args),
-    hasCredentials: (...args) => workspace.hasCredentials(...args),
-    restartDeployment: (...args) => workspace.restartDeployment(...args),
-  }
-  render(
-    <MemoryRouter initialEntries={[`/sites/owner/site/${path}`]}>
-      <Routes><Route path="/sites/:owner/:repository/*" element={<ContentArea api={api} owner="owner" name="site" />} /></Routes>
-    </MemoryRouter>,
-  )
-  return { ...site, api }
-}
-const publish = async () => {
-  await userEvent.click(screen.getByRole('link', { name: /Pubblicazione/ }))
-  await userEvent.click(await screen.findByRole('button', { name: /^Pubblica / }))
-  await screen.findByText('Non ci sono modifiche da pubblicare.')
-}
 const about = 'bro/pages/chi-siamo.json'
 
 describe('Site sections', () => {

@@ -31,6 +31,90 @@ describe('page renderer', () => {
     expect(html).toContain('<title>Consulenza | Caffè</title>')
   })
 
+  describe('in a site with languages', () => {
+    const translated = (title: string) => JSON.stringify({ ...JSON.parse(page(title)), translationGroup: 'g' })
+    const menu = (label: string, language?: string) => ({ name: 'main', language, pageTree: [{ label, url: '/x/', children: [] }] })
+    const site = {
+      'src/layouts/BroPage.astro': siteFile('new/layout.astro'),
+      'bro/config.json': '{"version":"1.0.0","websiteName":"Caffè","framework":"astro","languages":{"default":"it","others":["en","de"]}}',
+      'bro/pages/chi-siamo.json': translated('Chi siamo'), 'bro/pages/en/about.json': translated('About us'),
+      'bro/pages/en.json': page('Home'), 'bro/pages/de/kontakt.json': page('Kontakt'),
+      'bro/navigation.json': JSON.stringify([menu('Contatti'), menu('Contacts', 'en')]),
+    }
+
+    it('declares the language and shows its menu, its home, and the translations', async () => {
+      const { html } = await render(site, 'en/about')
+
+      expect(html).toContain('<html lang="en">')
+      expect(html).toContain('<a class="site-name" href="/en/"')
+      expect(html).toContain('>Contacts</a>')
+      expect(html).not.toContain('>Contatti</a>')
+      expect(html).toMatch(/<a href="\/chi-siamo\/" lang="it" hreflang="it"[^>]*>italiano<\/a>/)
+      expect(html).toMatch(/<a href="\/en\/about\/" lang="en" hreflang="en" aria-current="page"[^>]*>English<\/a>/)
+      expect(html.match(/<link rel="alternate"[^>]*>/g)?.map((link) => link.replace(/https?:\/\/[^/]+/, ''))).toEqual([
+        '<link rel="alternate" hreflang="it" href="/chi-siamo/">', '<link rel="alternate" hreflang="x-default" href="/chi-siamo/">',
+        '<link rel="alternate" hreflang="en" href="/en/about/">',
+      ])
+    })
+
+    it('uses the menu and the home of the default language when a language has none', async () => {
+      const { html } = await render(site, 'de/kontakt')
+
+      expect(html).toContain('<html lang="de">')
+      expect(html).toContain('<a class="site-name" href="/"')
+      expect(html).toContain('>Contatti</a>')
+      expect(html).not.toContain('hreflang')
+    })
+
+    it('shows the menu of the language also in a layout installed earlier and below a prefix', async () => {
+      const { html } = await render({
+        ...site, 'src/layouts/BroPage.astro': "---\nimport BroMenu from '../../bro/astro/BroMenu.astro'\n---\n<BroMenu name=\"main\" />",
+        'bro/config.json': site['bro/config.json'].replace('{', '{"pagesPrefix":"info",'),
+      }, 'en/about')
+
+      expect(html).toContain('>Contacts</a>')
+    })
+
+    it('declares the language of the content inside the layout of the project', async () => {
+      const files = {
+        ...site, 'src/layouts/Base.astro': '<html><head></head><body><slot /></body></html>',
+        'src/layouts/BroPage.astro': siteFile('src/layouts/wrapped.astro').replace('__SITE_LAYOUT__', './Base.astro'),
+      }
+
+      expect((await render(files, 'en/about')).html).toMatch(/<body><div lang="en"[^>]*>.*italiano/s)
+      expect((await render({ ...files, 'bro/config.json': '{"websiteName":"Caffè"}' }, 'en/about')).html).not.toContain('lang=')
+    })
+
+    it('leaves out only the links between two translations in one language', async () => {
+      const files = { ...site, 'bro/pages/en/copy.json': translated('Copy'), 'bro/pages/de/uber.json': translated('Über uns') }
+
+      expect((await render(files, 'en/copy')).html).not.toContain('hreflang')
+      expect((await render(files, 'chi-siamo')).html).toMatch(/hreflang="de"[^>]*>Deutsch/)
+    })
+
+    it('leaves out only the menus that the build would refuse', async () => {
+      const { html } = await render({ ...site, 'bro/navigation.json': JSON.stringify([menu('Contatti'), menu('Ripetuto', 'it'), menu('Sbagliato', 'Inglese')]) }, 'chi-siamo')
+
+      expect(html).toContain('>Contatti</a>')
+    })
+
+    it('renders as in one language when the settings are invalid', async () => {
+      const { html } = await render({ ...site, 'bro/config.json': '{"websiteName":"Caffè","languages":{"default":"it","others":["it"]}}' }, 'en/about')
+
+      expect(html).toContain('<html lang="it">')
+    })
+
+    it('renders as before when languages are off', async () => {
+      const { html } = await render({ ...site, 'bro/config.json': '{"websiteName":"Caffè"}' }, 'en/about')
+
+      expect(html).toContain('<html lang="it">')
+      expect(html).toContain('<title>About us | Caffè</title>')
+      expect(html).toContain('<a class="site-name" href="/"')
+      expect(html).toContain('>Contatti</a>')
+      expect(html).not.toContain('hreflang')
+    })
+  })
+
   it('renders every installed section with its scoped styles', async () => {
     const { html, notices } = await render({ 'bro/pages/index.json': page('Home', [
       { id: 'a', type: 'hero', title: 'Caffè & tè', image: '/images/a.png' }, { id: 'b', type: 'text', body: '**ciao**' },

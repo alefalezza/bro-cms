@@ -12,6 +12,13 @@ describe('page tree', () => {
       .toBe('index azienda servizi(servizi/consulenza(servizi/consulenza/fiscale)) servizi-extra')
   })
 
+  it('places the Pages of a language beside its home, also when it is missing', () => {
+    const english = (...slugs: string[]) => outline(buildPageTree(slugs.map((slug) => ({ slug, title: slug, address: '' })), 'en'))
+
+    expect(english('en/about/team', 'en/about', 'en')).toBe('en en/about(en/about/team)')
+    expect(english('en/about')).toBe('en/about')
+  })
+
   it('shows segments without a Page', () => {
     expect(outline(tree('notizie/2026/evento'))).toBe('[notizie]([notizie/2026](notizie/2026/evento))')
   })

@@ -10,8 +10,11 @@ export interface PageNode<Page extends TreePage = TreePage> {
   children: PageNode<Page>[]
 }
 
-/** Pages ordered by address, each below the Page or segment that its address continues. The home page comes first. */
-export function buildPageTree<Page extends TreePage>(pages: Page[]): PageNode<Page>[] {
+/**
+ * Pages ordered by address, each below the Page or segment that its address continues. The home page comes first,
+ * with the others beside it: `home` is its slug, which in another language also starts every address.
+ */
+export function buildPageTree<Page extends TreePage>(pages: Page[], home = 'index'): PageNode<Page>[] {
   const roots: PageNode<Page>[] = []
   const nodes = new Map<string, PageNode<Page>>()
   const nodeAt = (slug: string): PageNode<Page> => {
@@ -20,12 +23,12 @@ export function buildPageTree<Page extends TreePage>(pages: Page[]): PageNode<Pa
     const node: PageNode<Page> = { slug, page: null, children: [] }
     nodes.set(slug, node)
     const parent = parentSlug(slug)
-    ;(parent ? nodeAt(parent).children : roots).push(node)
+    ;(parent && parent !== home ? nodeAt(parent).children : roots).push(node)
     return node
   }
   for (const page of pages) nodeAt(page.slug).page = page
   const sort = (level: PageNode<Page>[]) => {
-    level.sort((first, second) => Number(second.slug === 'index') - Number(first.slug === 'index') || first.slug.localeCompare(second.slug))
+    level.sort((first, second) => Number(second.slug === home) - Number(first.slug === home) || first.slug.localeCompare(second.slug))
     level.forEach(({ children }) => sort(children))
   }
   sort(roots)

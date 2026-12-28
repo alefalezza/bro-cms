@@ -1,10 +1,16 @@
 ---
 import BroArea from '../../bro/astro/BroArea.astro'
+import BroLanguages from '../../bro/astro/BroLanguages.astro'
 import type { BroPage } from '../../bro/astro/content'
 import SiteLayout from '__SITE_LAYOUT__'
 
 const { page } = Astro.props as { page: BroPage }
 ---
 <SiteLayout title={page.title}>
-  <BroArea page={page} />
+  {page.language ? (
+    <div lang={page.language}>
+      <BroLanguages page={page} />
+      <BroArea page={page} />
+    </div>
+  ) : <BroArea page={page} />}
 </SiteLayout>

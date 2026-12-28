@@ -33,7 +33,8 @@ Se il sito è tuo, puoi fare entrambe le cose. L'aspetto si cambia nel codice, n
 - Non ha utenti propri: chi può modificare il repository su GitHub può modificare il sito.
 - Non ha bozze condivise: le modifiche non pubblicate restano nel browser in cui le hai fatte.
 - Gestisce solo le proprie pagine: quelle scritte nel codice del sito restano agli sviluppatori.
-- Non gestisce più lingue e non permette di cancellare le immagini già pubblicate.
+- Non traduce i testi: può gestire [più lingue](12-lingue.md), ma le traduzioni le scrivi tu.
+- Non permette di cancellare le immagini già pubblicate.
 
 ---
 

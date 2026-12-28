@@ -44,7 +44,7 @@ The dashboard link in the header SHALL open the list of sites.
 - **THEN** the list of sites opens and the header no longer shows the identity of a Site
 
 ### Requirement: Section sidebar
-The system SHALL show the Pages, Menu, Redirect, and Publishing sections of a configured Site in a sidebar beside the content, instead of tabs. The sidebar SHALL be present on every screen of the Site, SHALL remain visible while the content scrolls, and SHALL identify the current section visually and to assistive technologies.
+The system SHALL show the Pages, Menu, Redirect, Languages, and Publishing sections of a configured Site in a sidebar beside the content, instead of tabs. The sidebar SHALL be present on every screen of the Site, SHALL remain visible while the content scrolls, and SHALL identify the current section visually and to assistive technologies.
 
 #### Scenario: Section selected
 - **WHEN** the User selects a section in the sidebar

@@ -26,6 +26,23 @@ export const changeKindText: Record<ContentChange['kind'], string> = {
   added: 'Nuovo', modified: 'Modificato', deleted: 'Eliminato', moved: 'Indirizzo cambiato',
 }
 
+const italianNames = new Intl.DisplayNames(['it'], { type: 'language' })
+
+/** Italian name of a language, for the middle of a sentence; its code when the browser does not know it. */
+export function languageText(code: string): string {
+  try {
+    return italianNames.of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+/** The same name, for headings and buttons. */
+export function languageLabel(code: string): string {
+  const name = languageText(code)
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 export function countText(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`
 }

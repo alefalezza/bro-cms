@@ -204,3 +204,14 @@ details.card > summary + * { margin-top:1rem; }
   .loader, .loader-trace, .loader-dot { animation:none; }
   .loader-trace { stroke-dasharray:none; }
 }
+
+.language-tabs { display:flex; flex-wrap:wrap; gap:.25rem; margin-bottom:1.25rem; border-bottom:1px solid var(--color-border); }
+.language-tabs a { padding:.5rem .9rem; border-bottom:3px solid transparent; color:var(--color-text); }
+.language-tabs a:hover { text-decoration:none; background:var(--color-surface-alt); }
+.language-tabs a[aria-current] { border-color:var(--color-primary); color:var(--color-primary-accent); }
+.language-choice { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; }
+.language-choice > label { flex:1 1 12rem; min-width:0; }
+/* The code of a language not in the list goes below, on a line of its own. */
+.language-choice > label + label { order:1; flex-basis:100%; }
+.code { max-width:100%; margin:.75rem 0 0; padding:.75rem 1rem; overflow-x:auto; border-radius:6px; background:var(--color-bg); font-size:.8rem; }
+.notice > .site-list { margin-bottom:0; }

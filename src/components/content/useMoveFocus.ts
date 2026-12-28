@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 /**
  * Keeps keyboard focus on an item that changes position. Items need `data-item`
  * with their position, and their buttons `data-operation`. `focus` moves it to any
- * element that the next render shows, for example when the focused one disappears.
+ * element, as soon as it can receive it, for example when the focused one disappears.
  */
 export function useMoveFocus<T extends HTMLElement>() {
   const container = useRef<T>(null)
@@ -12,8 +12,14 @@ export function useMoveFocus<T extends HTMLElement>() {
   useEffect(() => {
     if (!target.current) return
     const wanted = target.current
+    if (typeof wanted === 'string') {
+      // During an action the screen is locked: wait for the render that unlocks it.
+      const element = container.current?.querySelector<HTMLElement>(wanted)
+      if (element?.matches(':disabled') || element?.closest('[inert]')) return
+      target.current = null
+      return element?.focus()
+    }
     target.current = null
-    if (typeof wanted === 'string') return container.current?.querySelector<HTMLElement>(wanted)?.focus()
     const { item, operation } = wanted
     const buttons = [...container.current?.querySelectorAll<HTMLButtonElement>(`[data-item="${item}"] button[data-operation]`) ?? []]
       .filter(({ disabled }) => !disabled)

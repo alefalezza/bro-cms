@@ -4,6 +4,8 @@ La sezione **Pagine** mostra le pagine di Bro come un albero, secondo i loro ind
 
 Le etichette accanto a una pagina dicono se è **Nuova** o **Modificata** (non ancora pubblicata), se ha dei problemi, se è **Non leggibile** o **Sostituita dal codice del sito**.
 
+Se il sito ha [più lingue](12-lingue.md), sopra l'elenco scegli la lingua da mostrare. **Da tradurre in** indica le traduzioni che mancano a una pagina.
+
 ## Creare una pagina
 
 1. Premi **Nuova pagina**.
@@ -26,7 +28,8 @@ Apri la pagina dall'elenco. Puoi cambiare:
 
 - il **Titolo della pagina**, usato anche nella scheda del browser;
 - il **Layout**, se il sito ne prevede più di uno;
-- le [sezioni](05-sezioni-e-immagini.md), cioè il contenuto.
+- le [sezioni](05-sezioni-e-immagini.md), cioè il contenuto;
+- le [traduzioni](12-lingue.md#tradurre-una-pagina), se il sito ha più lingue.
 
 Non c'è un pulsante "Salva": ogni modifica è salvata subito nel browser. Accanto al titolo leggi **Le modifiche sono salvate in questo browser**. Per metterle online devi [pubblicare](08-pubblicare.md).
 
@@ -54,7 +57,7 @@ I link scritti a mano nei testi e nei campi **non** si aggiornano. Il redirect l
 
 ## Eliminare una pagina
 
-In **Indirizzo ed eliminazione** premi **Elimina pagina** e conferma. Bro elimina anche le voci di menu che aprono la pagina e i redirect che portano a essa. Le sottopagine restano ai loro indirizzi.
+In **Indirizzo ed eliminazione** premi **Elimina pagina** e conferma. Bro elimina anche le voci di menu che aprono la pagina e i redirect che portano a essa. Le sottopagine restano ai loro indirizzi, e così le traduzioni.
 
 L'eliminazione arriva online solo dopo la pubblicazione, e Bro **non** crea un redirect: il vecchio indirizzo smette di funzionare. Se serve, [aggiungine uno a mano](07-redirect.md#redirect-a-mano).
 

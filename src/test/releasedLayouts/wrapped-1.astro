@@ -1,0 +1,10 @@
+---
+import BroArea from '../../bro/astro/BroArea.astro'
+import type { BroPage } from '../../bro/astro/content'
+import SiteLayout from '__SITE_LAYOUT__'
+
+const { page } = Astro.props as { page: BroPage }
+---
+<SiteLayout title={page.title}>
+  <BroArea page={page} />
+</SiteLayout>

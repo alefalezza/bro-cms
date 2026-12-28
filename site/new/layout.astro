@@ -1,21 +1,25 @@
 ---
+import BroAlternates from '../../bro/astro/BroAlternates.astro'
 import BroArea from '../../bro/astro/BroArea.astro'
+import BroLanguages from '../../bro/astro/BroLanguages.astro'
 import BroMenu from '../../bro/astro/BroMenu.astro'
-import { siteUrl, websiteName, type BroPage } from '../../bro/astro/content'
+import { getBroHome, websiteName, type BroPage } from '../../bro/astro/content'
 
 const { page } = Astro.props as { page: BroPage }
 ---
 <!doctype html>
-<html lang="it">
+<html lang={page.language ?? 'it'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{page.slug === 'index' ? websiteName : `${page.title} | ${websiteName}`}</title>
+    <title>{page.isHome ? websiteName : `${page.title} | ${websiteName}`}</title>
+    <BroAlternates page={page} />
   </head>
   <body>
     <header>
-      <a class="site-name" href={siteUrl('/')}>{websiteName}</a>
+      <a class="site-name" href={getBroHome(page)}>{websiteName}</a>
       <nav aria-label="Principale"><BroMenu name="main" /></nav>
+      <BroLanguages page={page} />
     </header>
     <main><BroArea page={page} /></main>
   </body>

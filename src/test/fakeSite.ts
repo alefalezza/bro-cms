@@ -40,18 +40,18 @@ export function createFakeSite(initial: Record<string, string> = {}) {
   const state = { rejection: null as Error | null, secrets: {} as Record<string, string> | null }
   const head = () => `commit-${commits.length}`
 
+  /** Adapter files and images are their own identifier, so that scenarios can write one instead of a content. */
+  const identify = () => Promise.all(Object.keys(files).map(async (path): Promise<[string, string]> => [
+    path, /^(public|bro\/astro)\//.test(path) ? files[path] : /^(\.github|bro\/deploy|src\/layouts)\//.test(path) ? await gitBlobId(files[path]) : `blob-${path}`,
+  ]))
+
   const inspector = createInspector({
     inspect: async () => ({
       repository: { id: 1, nodeId: 'R_1', name: 'site', owner: 'owner', description: null, private: false, defaultBranch: 'main' },
       writable: true, rootEntries: [{ name: 'bro', type: 'directory' }], packageManifest: null, adapterInstalled: true,
       config: { content: files['bro/config.json'] },
     }),
-    readTree: async () => ({
-      head: head(), files: Object.keys(files),
-      blobs: Object.fromEntries(await Promise.all(Object.keys(files).map(async (path) => [
-        path, /^(public|bro\/astro)\//.test(path) ? files[path] : /^(\.github|bro\/deploy)\//.test(path) ? await gitBlobId(files[path]) : `blob-${path}`,
-      ]))),
-    }),
+    readTree: async () => ({ head: head(), files: Object.keys(files), blobs: Object.fromEntries(await identify()) }),
     readContent: async () => new Map(Object.entries(files).filter(([path]) => /^bro\/(pages\/|navigation|redirects|sections)/.test(path))),
     commit: async (_repository, base, changes, message) => {
       if (base !== head()) throw { status: 422, message: 'Update is not a fast forward' }
@@ -64,7 +64,10 @@ export function createFakeSite(initial: Record<string, string> = {}) {
       }
       return { head: head(), blobs }
     },
-    readTexts: async (_repository, blobs) => blobs.map((blob) => files[blob.slice('blob-'.length)] ?? null),
+    readTexts: async (_repository, blobs) => {
+      const texts = new Map((await identify()).map(([path, blob]) => [blob, files[path]]))
+      return blobs.map((blob) => texts.get(blob) ?? null)
+    },
     readBlob: async (_repository, blob) => new TextEncoder().encode(files[blob.slice('blob-'.length)] ?? blob),
     listRuns: async () => runs,
     saveSecrets: async (_repository, secrets) => {

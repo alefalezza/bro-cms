@@ -5,7 +5,8 @@ import type { ContentChange, Deployment } from '../../content/contentView'
 import { ErrorMessage } from '../ErrorMessage'
 import { LoaderMark } from '../Loader'
 import { menusPath, redirectsPath, useContent } from './contentContext'
-import { changeKindText, countText } from './contentText'
+import { changeKindText, countText, languageLabel } from './contentText'
+import { TranslationConflicts } from './TranslationConflicts'
 import { DestinationSettings } from './DestinationSettings'
 
 const pollInterval = 5000
@@ -21,6 +22,7 @@ export function Publishing() {
   const [isEditingDestination, setIsEditingDestination] = useState(false)
   const hasConflicts = view.changes.some(({ conflict }) => conflict)
   const hasProblems = view.changes.some(({ problems }) => problems > 0) || view.menuProblems > 0 || view.redirectProblems > 0
+  const hasLanguageProblems = view.languages === 'invalid' || view.translationConflicts.length > 0
   const areListsUnsaved = unsaved[menusPath] !== undefined || unsaved[redirectsPath] !== undefined
   const isAdapterCustom = view.adapterUpdates.some(({ isCustom }) => isCustom)
   const hasUnsaved = Object.keys(unsaved).length > 0
@@ -76,6 +78,7 @@ export function Publishing() {
             </ul>
             {hasConflicts && <p className="notice">Alcuni contenuti sono cambiati anche su GitHub: scegli quale versione tenere.</p>}
             {hasProblems && <p className="notice">Completa i contenuti con problemi prima di pubblicare.</p>}
+            {view.languages === 'invalid' && <p className="notice">Le impostazioni delle lingue nel sito non sono valide: <Link to={`${baseUrl}/languages`}>correggile</Link> prima di pubblicare.</p>}
             {areListsUnsaved && <p className="notice">Le modifiche ai menu o ai redirect non sono ancora salvate in questo browser: salvale prima di pubblicare o di scartare una pagina.</p>}
             {view.menuProblems > 0 && <p className="notice">Alcune voci non hanno una destinazione valida: <Link to={`${baseUrl}/menus`}>correggi i menu</Link>.</p>}
             {view.redirectProblems > 0 && <p className="notice">Alcuni redirect non possono funzionare: <Link to={`${baseUrl}/redirects`}>correggi i redirect</Link>.</p>}
@@ -87,16 +90,21 @@ export function Publishing() {
             )}
             {view.adapterUpdates.length > 0 && (
               <p className="notice">
-                Per pubblicare le sottopagine, Bro aggiornerà nel sito i propri file: {view.adapterUpdates.map(({ path }) => path).join(', ')}.
+                {view.languages && view.languages !== 'invalid' ? 'Per mostrare le lingue' : 'Per pubblicare le sottopagine'}, Bro aggiornerà nel sito i propri file: {view.adapterUpdates.map(({ path }) => path).join(', ')}.
                 {isAdapterCustom && ' Un tecnico li ha modificati: prima di sostituirli ti verrà chiesta conferma.'}
               </p>
             )}
-            <button type="button" className="btn-primary" disabled={isBusy || hasConflicts || hasProblems || hasUnsaved} onClick={publish}>
+            <button type="button" className="btn-primary" disabled={isBusy || hasConflicts || hasProblems || hasLanguageProblems || hasUnsaved} onClick={publish}>
               {isBusy ? <><LoaderMark />Attendi...</> : `Pubblica ${countText(view.changes.length, 'modifica', 'modifiche')}`}
             </button>
           </>
         )}
 
+      {view.translationConflicts.length > 0 && (
+        <TranslationConflicts conflicts={view.translationConflicts} onUnlink={(slug) => perform({ type: 'unlink-translation', slug })}>
+          Alcune pagine sono traduzioni della stessa pagina nella stessa lingua. Scollega quelle di troppo prima di pubblicare.
+        </TranslationConflicts>
+      )}
       <DeploymentStatus key={refreshes} onCheckDestination={() => setIsEditingDestination(true)} />
       <DestinationSettings isEditing={isEditingDestination} onEdit={setIsEditingDestination} />
     </section>
@@ -105,7 +113,7 @@ export function Publishing() {
 
 function replaceQuestion(updates: AdapterUpdate[]): string {
   const files = updates.filter(({ isCustom }) => isCustom).map(({ path }) => path).join(', ')
-  return `Un tecnico ha modificato questi file di Bro nel sito: ${files}. Per pubblicare le sottopagine vanno sostituiti e le sue modifiche resteranno solo nella cronologia di GitHub. Sostituirli e pubblicare?`
+  return `Un tecnico ha modificato questi file di Bro nel sito: ${files}. Per pubblicare vanno sostituiti e le sue modifiche resteranno solo nella cronologia di GitHub. Sostituirli e pubblicare?`
 }
 
 interface ChangeRowProps {
@@ -125,7 +133,9 @@ function ChangeRow({ change, isBusy, canDiscard, baseUrl, onKeep, onDiscard }: C
     const others = change.discardedWith.map((name) => `“${name}”`).join(', ')
     const warning = others && ` Verranno scartate anche le modifiche a ${others}, che ora usa l’indirizzo a cui questa pagina ritorna.`
     const restored = change.replacedPage ? ` Tornerà anche la pagina “${change.replacedPage}”.` : ''
-    if (window.confirm(`Scartare la modifica a “${change.name}” e tornare alla versione di GitHub?${warning}${restored}`)) onDiscard()
+    const unlinked = change.unlinkedPages.map((name) => `“${name}”`).join(', ')
+    const links = unlinked && ` Non saranno più collegate come traduzioni: ${unlinked}.`
+    if (window.confirm(`Scartare la modifica a “${change.name}” e tornare alla versione di GitHub?${warning}${restored}${links}`)) onDiscard()
   }
   return (
     <li className="site-item">
@@ -134,6 +144,7 @@ function ChangeRow({ change, isBusy, canDiscard, baseUrl, onKeep, onDiscard }: C
         <span className="secondary">{changeKindText[change.kind]}{change.replacedPage && `. Sostituisce la pagina “${change.replacedPage}”`}</span>
       </span>
       <span className="badges">
+        {change.language && <span className="badge">{languageLabel(change.language)}</span>}
         {change.problems > 0 && <span className="badge badge-problem">{countText(change.problems, 'problema', 'problemi')}</span>}
         {change.conflict && <span className="badge badge-problem">Cambiato su GitHub</span>}
         {change.conflict && <button type="button" className="btn-secondary" disabled={isBusy} onClick={onKeep}>Tieni la mia versione</button>}

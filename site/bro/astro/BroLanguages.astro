@@ -1,0 +1,20 @@
+---
+/** Links to the translations of a page. Renders nothing when it has none. Managed by Bro. */
+import { getBroTranslations, type BroPage } from './content'
+
+interface Props { page: BroPage }
+
+const translations = getBroTranslations(Astro.props.page)
+---
+{translations.length > 0 && (
+  <ul class="bro-languages">
+    {translations.map(({ language, name, href, isCurrent }) => (
+      <li><a href={href} lang={language} hreflang={language} aria-current={isCurrent ? 'page' : undefined}>{name}</a></li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .bro-languages { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+  [aria-current] { font-weight: 700; }
+</style>
