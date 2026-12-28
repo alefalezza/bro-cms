@@ -172,3 +172,18 @@ A line SHALL separate the sections for the contents (Pages, Menu, and Redirect) 
 #### Scenario: Sidebar shown
 - **WHEN** a configured Site is open
 - **THEN** a line appears between Redirect and Languages
+
+### Requirement: Link to the guide
+Every header SHALL show, with or without a session, an icon link named "Guida" that opens the user guide in a new browser tab. Its address SHALL be relative to the address of Bro. It SHALL look and behave like the other icons of the header.
+
+#### Scenario: User without a token
+- **WHEN** a person opens Bro for the first time
+- **THEN** the header of the login screen leads to the guide
+
+#### Scenario: Guide opened while editing
+- **WHEN** the User selects the icon in the editor of a Page
+- **THEN** the guide opens in a new tab and the editor stays as it was
+
+#### Scenario: Telephone
+- **WHEN** a Site is open at a width of 320 pixels
+- **THEN** the guide, the dashboard, and logout are all usable without horizontal scrolling
