@@ -31,7 +31,7 @@ const reasons = [
 
 const steps = [
   { title: 'Connetti', text: <>Crei un token su GitHub, con nome e permessi già compilati: ti guida lui, devi solo scegliere i repository da gestire. <br />Attivi GitHub Pages nelle impostazioni del repository e sei pronto a pubblicare.</> },
-  { title: 'Modifica', text: <>Parti da un repository vuoto o dal tuo sito {astro}, dalla versione 5 in poi. Le modifiche restano nel tuo browser finché non decidi tu.<br />Se sai scrivere un po' di HTML, puoi personalizzare il template come preferisci.</> },
+  { title: 'Modifica', text: <>Parti da un repository vuoto o dal tuo sito {astro}, dalla versione 5 in poi. Le modifiche restano nel tuo browser finché non decidi tu.<br />Se sai scrivere un po’ di HTML, puoi personalizzare il template come preferisci.</> },
   { title: 'Pubblica', text: <>Un clic: GitHub costruisce il sito e lo mette online. Punto.</> },
 ]
 
