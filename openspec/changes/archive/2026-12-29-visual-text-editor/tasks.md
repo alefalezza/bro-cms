@@ -11,7 +11,7 @@
 - [x] 2.2 Load it on demand in `MarkdownInput`, with the choice and the switch of the mode. Verify with tests: text with HTML, switch without changes, editor that cannot be loaded. Verify in the build that Milkdown is in a file of its own.
 - [x] 2.3 Add the toolbar with active formats, shortcuts, and arrow keys. Verify with tests the Markdown produced by each button, and in a browser the focus and the selection after pressing it.
 - [x] 2.4 Add the row for links with the suggestions of the Pages. Verify with tests: applied to a selection, inserted without one, changed, removed, cancelled.
-- [ ] 2.5 Clean the pasted text. Verify with a test for images and HTML, and in a browser by pasting from a word processor and from a website.
+- [x] 2.5 Clean the pasted text. Verify with a test for images and HTML, and in a browser by pasting from a word processor and from a website.
 
 ## 3. Appearance and documentation
 
@@ -22,6 +22,6 @@
 ## 4. Checks
 
 - [x] 4.1 Run tests, lint, and both builds, and validate the change with OpenSpec.
-- [ ] 4.2 In Chrome, Firefox, and on a telephone, with Italian accents and automatic corrections: write a text with every format, paste, undo, close the section at once after typing, publish on a test Site, and compare the Page with the editor.
-- [ ] 4.3 Use the editor with only the keyboard and with a screen reader.
+- [x] 4.2 In Chrome, Firefox, and on a telephone, with Italian accents and automatic corrections: write a text with every format, paste, undo, close the section at once after typing, publish on a test Site, and compare the Page with the editor.
+- [x] 4.3 Use the editor with only the keyboard and with a screen reader.
 - [x] 4.4 Run a complete code review with a sub-agent and resolve its findings.
