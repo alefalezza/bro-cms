@@ -30,14 +30,14 @@ const reasons = [
 ]
 
 const steps = [
-  { title: 'Connetti', text: <>Crei un token su GitHub, con nome e permessi già compilati: ti guida lui, devi solo scegliere i repository da gestire. <br />Attivi GitHub Pages nelle impostazioni del repository e sei pronto a pubblicare.</> },
-  { title: 'Modifica', text: <>Parti da un repository vuoto o dal tuo sito {astro}, dalla versione 5 in poi. Le modifiche restano nel tuo browser finché non decidi tu.<br />Se sai scrivere un po’ di HTML, puoi personalizzare il template come preferisci.</> },
-  { title: 'Pubblica', text: <>Un clic: GitHub costruisce il sito e lo mette online. Punto.</> },
+  { title: 'Connetti', text: <>Bro ti connette al tuo account Github, devi solo scegliere i repository da gestire, attivare GitHub Pages nelle impostazioni e sei pronto a pubblicare.</> },
+  { title: 'Modifica', text: <>Parti da un progetto nuovo o da un sito {astro} esistente. Appena connesso puoi iniziare a scrivere con Bro.<br />Se sai un po’ di HTML, puoi anche personalizzare il template.</> },
+  { title: 'Pubblica', text: <>Un clic: Bro costruisce il sito, controlla tutto e lo mette online. Punto.</> },
 ]
 
 const features = [
   { Icon: FilePenLine, title: 'Pagine flessibili', text: 'Componi ogni pagina con le sezioni del tuo sito: le aggiungi, le sposti, le togli. Anche con sottopagine.' },
-  { Icon: MonitorSmartphone, title: 'Anteprima in tempo reale', text: 'Vedi la pagina mentre la scrivi, su computer e telefono. I componenti che richiedono la build appaiono come segnaposto.' },
+  { Icon: MonitorSmartphone, title: 'Anteprima in tempo reale', text: 'Vedi la pagina in real time, su computer e telefono.' },
   { Icon: ListTree, title: 'Gestione dei menu', text: 'Crei menu a più livelli e riordini le voci trascinandole.' },
   { Icon: Image, title: 'Immagini', text: 'Le carichi dal computer o scegli tra quelle già nel sito. Fino a 5 MB l’una.' },
   { Icon: Languages, title: 'Multilingua', text: 'Pagine e menu per ogni lingua, con le traduzioni collegate tra loro.' },
@@ -60,21 +60,22 @@ const audiences = [
   {
     title: 'Se gestisci i contenuti',
     items: [
-      'Pagine fatte di sezioni, con testi e immagini',
-      'Anteprima con i componenti e lo stile del tuo sito',
-      'Menu da riordinare trascinando le voci',
-      'Più lingue, se ti servono',
-      'Se cambi un indirizzo, quello vecchio continua a funzionare',
+      'Organizza le pagine in sezioni, con testi formattati e immagini',
+      'Anteprima con lo stile del tuo sito',
+      'Menu drag\'n drop, anche a più livelli',
+      'Multilingua: pagine collegate alle loro traduzioni e menu per ogni lingua',
+      'Se cambi un indirizzo, quello vecchio continua a funzionare grazie ai redirect automatici',
     ],
   },
   {
     title: 'Se sviluppi il sito',
     items: [
-      <>Il progetto {astro} resta tuo, in un normale repository</>,
-      'Bro aggiunge i suoi file e non sostituisce i tuoi',
+      <>Il progetto {astro} resta tuo, in un normale repository, e lo puoi modificare in ogni momento</>,
+      'Opt-in, opt-out: Bro aggiunge i suoi file e non sostituisce i tuoi',
       'Decidi tu quali sezioni offrire e come appaiono',
       'Pubblichi su GitHub Pages o sul tuo hosting, via FTP',
       'Ogni pubblicazione è un commit nella storia del repository',
+      'Sicuro come solo un sito statico può essere: niente database, niente pannello di amministrazione da attaccare'
     ],
   },
 ]
@@ -110,7 +111,7 @@ export function HomePage({ isConnected, onLogin, sessionExpired }: HomePageProps
       <div className="home-top">
         <div className="home-width">
           <div>
-            <h1>Il CMS che ti dà una mano, <em>con leggerezza</em>.</h1>
+            <h1>Il CMS, <em>senza il peso di un CMS</em></h1>
             <p className="home-lead">Bro è un CMS gratuito e open source per siti statici, che funziona interamente nel tuo bro...wser: clicca e usalo! <br /> Puoi modificare <strong>pagine</strong> e <strong>menu</strong>, gestire i <strong>redirect</strong> e i contenuti <strong>multilingua</strong>: GitHub li mette online automaticamente. Niente server, niente database, niente abbonamenti.</p>
             <div className="actions">
               {mainAction}
