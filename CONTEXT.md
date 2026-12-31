@@ -41,6 +41,20 @@ The Worker owns application coordination, unpublished Page/Menu/Redirect changes
 
 Dedicated Workers cannot access Web Storage. A narrow main-thread credential bridge owns PAT storage in `localStorage`. It passes session material to the Worker only in memory. IndexedDB cache records must never contain tokens.
 
+### Assistant
+
+An optional assistant runs in the browser, with a provider that User chooses, such as Claude or Ollama. It is specified in `openspec/specs/ai-assistant` and built on the library `bro-ai-assistant`, which owns the providers, their keys, the consent, and the panel.
+
+```text
+SiteAssistant (React, main thread, loaded on demand)
+  -> functions and data of `src/assistant/`
+  -> port AssistantSite: read the open Site, save a draft, create a Page
+  -> ContentArea: the same save and run as the editors
+  -> Worker
+```
+
+The port is the limit of what the model can do: it has no token, CMS client, publication, or deletion. Every value written by the model is checked, shown to User, and applied only after a confirmation. The requests to the provider start from the main thread, because the library holds the key there; those to GitHub remain in the Worker.
+
 ### Installable Application
 
 Bro and its guide are one progressive web app, specified in `openspec/specs/installable-application`. The offline copy contains only the public files of a publication: never the token, answers of GitHub, or contents of Sites. For this reason logout keeps it, and its name does not start with `bro_`.
@@ -118,6 +132,10 @@ Where GitHub Actions publishes a Site: GitHub Pages or an FTP server. It is part
 
 Activation of Bro on an empty repository or an existing Astro project. It previews the files to add and never replaces existing ones.
 
+### Assistant
+
+Optional helper that answers User and proposes changes to unpublished content. It is not a User and has no permission of its own: a change confirmed by User is a change of User.
+
 ## Rules
 
 - Browser performs semantic validation; GitHub remains authoritative for repository and merge acceptance.
@@ -134,7 +152,7 @@ Activation of Bro on an empty repository or an existing Astro project. It previe
 - Page creation asks for title, parent, and address, then opens the section editor.
 - Page deletion requires named confirmation, removes the Page from menus, and keeps nested items and subpages.
 - A change that Users see updates the guide in `doc/`, which is published with Bro. Its links must work on GitHub and on the website.
-- Presentation components do not access GitHub providers, canonical JSON, Worker adapters, or browser credential storage directly.
+- Presentation components do not access GitHub providers, canonical JSON, Worker adapters, or browser credential storage directly. The exception is the panel of the assistant: `bro-ai-assistant` stores the key of the provider where User chooses, under names that start with `bro_`, which logout deletes.
 - Tests target public Worker API, adapter ports, and observable UI behavior. Do not bind tests to component structure or provider internals.
 
 ## Deferred

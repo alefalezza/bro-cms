@@ -1,12 +1,14 @@
-import { CloudUpload, Files, Languages, ListTree, PanelLeftClose, PanelLeftOpen, Signpost, type LucideIcon } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Bot, CloudUpload, Files, Languages, ListTree, PanelLeftClose, PanelLeftOpen, Signpost, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode, type Ref } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useContent } from './contentContext'
 
+interface SiteNavProps { assistantButton: Ref<HTMLButtonElement>; onAssistant(): void }
+
 /** Sections of a Site, as icons. Beside the content, the names open over it on hover (see App.css) or stay open on request. */
-export function SiteNav() {
-  const { view, baseUrl } = useContent()
+export function SiteNav({ assistantButton, onAssistant }: SiteNavProps) {
+  const { view, baseUrl, isAssistantOpen } = useContent()
   const { changes, menuProblems, redirectProblems, languages } = view
   const [wantsOpen, setWantsOpen] = useState(false)
   const isBesideContent = useMediaQuery('(min-width:768px)')
@@ -29,6 +31,10 @@ export function SiteNav() {
         <hr />
         {section('languages', 'Lingue', Languages, languages === 'invalid' && <span className="badge badge-problem" aria-label="Da correggere">!</span>)}
         {section('publishing', 'Pubblicazione', CloudUpload, changes.length > 0 && <span className="badge badge-changes" aria-label={`${changes.length} da pubblicare`}>{changes.length}</span>)}
+        <hr />
+        <button type="button" ref={assistantButton} title={isBesideContent ? undefined : 'Assistente'} aria-expanded={isAssistantOpen} onClick={onAssistant}>
+          <Bot /><span className="site-nav-name">Assistente</span>
+        </button>
       </div>
       {isBesideContent && (
         <button type="button" onClick={() => setWantsOpen(!isPinned)}>

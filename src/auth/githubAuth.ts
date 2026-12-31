@@ -65,6 +65,11 @@ export function clearBroBrowserData(storage: TokenStorage): void {
   keys.forEach((key) => storage.removeItem(key))
 }
 
+/** Data that the browser keeps only for this tab. */
+export function clearTabData(): void {
+  try { clearBroBrowserData(sessionStorage) } catch { /* The browser can block the storage. */ }
+}
+
 function browserCleanupSurfaces(): BrowserCleanupSurface {
   const indexedDb = typeof globalThis.indexedDB !== 'undefined' ? globalThis.indexedDB : undefined
   const cacheStorage = typeof globalThis.caches !== 'undefined' ? globalThis.caches : undefined

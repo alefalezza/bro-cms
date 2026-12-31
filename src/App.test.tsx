@@ -40,6 +40,8 @@ vi.mock('./worker/cmsClient', () => ({
 vi.mock('./auth/githubAuth', async (original) => ({ ...await original<typeof GitHubAuth>(), validateGitHubToken }))
 
 import App from './App'
+import { settings } from './assistant/settings'
+import { connectModel, simulateModel } from './test/fakeModel'
 
 const repository = {
   id: 1, nodeId: 'R_1', name: 'site', owner: 'owner', description: null, private: false, defaultBranch: 'main',
@@ -204,6 +206,36 @@ describe('GitHub session', () => {
     expect(localStorage.getItem(githubTokenStorageKey)).toBe('new-token')
   })
 
+  it.each([
+    ['the User logs out', async () => userEvent.click(screen.getByRole('button', { name: 'Esci' }))],
+    ['GitHub rejects the token', async () => act(() => client.options.onUnauthorized?.())],
+    ['the User logs out in another tab', async () => act(() => { window.dispatchEvent(new StorageEvent('storage', { key: githubTokenStorageKey, newValue: null, storageArea: localStorage })) })],
+  ])('deletes the key of the assistant from memory and from the tab when %s', async (_scenario, end) => {
+    simulateModel([])
+    await connectModel('secret')
+    sessionStorage.setItem('bro_other', 'x')
+    sessionStorage.setItem('unrelated', 'x')
+    open()
+    await screen.findByRole('link', { name: /Il mio sito/ })
+    expect(settings.hasKey).toBe(true)
+    expect(sessionStorage.getItem('bro_other')).toBe('x')
+    const choice = localStorage.getItem('bro_assistant')!
+    await end()
+    await waitFor(() => expect(sessionStorage.getItem('bro_other')).toBeNull())
+    expect(localStorage.getItem('bro_assistant')).toBeNull()
+    // With the same choice, a key still in memory could be used again.
+    localStorage.setItem('bro_assistant', choice)
+    expect(settings.hasKey).toBe(false)
+    expect(sessionStorage.getItem('unrelated')).toBe('x')
+  })
+
+  it('deletes what a logout in another tab has left in this one', async () => {
+    localStorage.removeItem(githubTokenStorageKey)
+    sessionStorage.setItem('bro_assistant_key', '{}')
+    open()
+    await waitFor(() => expect(sessionStorage.getItem('bro_assistant_key')).toBeNull())
+  })
+
   it('does not ask for a token when the Worker reports a rejection after the logout', async () => {
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Esci' }))
@@ -230,11 +262,21 @@ describe('presentation', () => {
     expect(new Set(astro.map(({ href, target }) => `${href} ${target}`))).toEqual(new Set(['https://astro.build/ _blank']))
   })
 
+  it('says beside each claim on privacy what the assistant sends', () => {
+    localStorage.removeItem(githubTokenStorageKey)
+    open()
+
+    for (const claim of [/il tuo browser parla direttamente con GitHub/, /Token e bozze restano nel tuo browser/]) {
+      expect(screen.getByText(claim).textContent).toMatch(/se accendi l’assistente.* fornitore/i)
+    }
+    expect(screen.getByText(/Serve un account presso un fornitore di AI, che può avere un costo/)).toBeTruthy()
+  })
+
   it('lists the features and leads to the code for contributions', () => {
     localStorage.clear()
     open()
 
-    for (const name of ['Pagine flessibili', 'Anteprima in tempo reale', 'Gestione dei menu', 'Immagini', 'Multilingua', 'Multisito', 'SEO e GEO', 'Bozze al sicuro', 'Pubblicazione automatica', 'GitHub Pages o FTP', 'Storia completa', 'Sicurezza di un sito statico', 'Privacy completa', 'Installabile come app', 'Codice aperto']) {
+    for (const name of ['Pagine flessibili', 'Anteprima in tempo reale', 'Gestione dei menu', 'Immagini', 'Multilingua', 'Multisito', 'SEO e GEO', 'Bozze al sicuro', 'Pubblicazione automatica', 'GitHub Pages o FTP', 'Storia completa', 'Sicurezza di un sito statico', 'Privacy completa', 'Installabile come app', 'Assistente facoltativo', 'Codice aperto']) {
       expect(screen.getByRole('heading', { level: 3, name })).toBeTruthy()
     }
     const code = screen.getByRole<HTMLAnchorElement>('link', { name: /contribuire/ })

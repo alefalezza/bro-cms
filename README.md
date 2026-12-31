@@ -31,6 +31,12 @@ Pages, menus, and redirects are edited in the browser and saved there as unpubli
 
 In **Lingue** a site can offer several languages. The settings are saved at once with a commit of their own; pages then have translations and each language has its own menus. See `openspec/specs/site-languages`.
 
+## Assistant
+
+**Assistente** opens an optional assistant, which answers questions and proposes changes to the drafts through a provider connected by the user, or a program on their computer. Its code is in `src/assistant/` and is downloaded only when the panel opens; the panel and the providers come from the library `bro-ai-assistant`. It never receives the GitHub token, and every change needs a confirmation. See the [chapter of the guide](doc/13-assistente.md) and `openspec/specs/ai-assistant`.
+
+The chapters of the guide are also what the assistant knows about Bro: keep them correct when a screen changes.
+
 ## Publishing destination
 
 In **Pubblicazione** a site can move from GitHub Pages to a hosting plan with FTP, and back. The settings are in `bro/config.json`; the credentials are only in the GitHub secrets `BRO_FTP_USERNAME` and `BRO_FTP_PASSWORD`, so the token needs the **Secrets** permission, or the user creates them on GitHub. Bro also saves `BRO_FTP_SERVER`, so that credentials never reach another server.
@@ -70,7 +76,7 @@ If `node_modules` was installed with npm, delete it once before `pnpm install`.
 
 ## User guide
 
-The guide is written in Markdown in `doc/` and becomes a website with [VitePress](https://vitepress.dev), configured in `doc/.vitepress/`. To add a chapter, create a file with the next number, such as `13-title.md`, starting with a `#` heading, and add it to the index in `doc/README.md`. Use relative links between files, so that they also work on GitHub. A link to a chapter or heading that does not exist stops the build, and therefore the publication of Bro.
+The guide is written in Markdown in `doc/` and becomes a website with [VitePress](https://vitepress.dev), configured in `doc/.vitepress/`. To add a chapter, create a file with the next number, such as `14-title.md`, starting with a `#` heading, and add it to the index in `doc/README.md`. Use relative links between files, so that they also work on GitHub. A link to a chapter or heading that does not exist stops the build, and therefore the publication of Bro.
 
 `bro` in `doc/.vitepress/config.ts` is the address of Bro, which contains the guide: change it with a custom domain or another repository name. The **Guida** icon of Bro works only where both are published, not with `pnpm dev`.
 

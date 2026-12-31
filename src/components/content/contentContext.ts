@@ -14,8 +14,8 @@ export interface ContentSession {
   /** Applies an action and rejects when it fails. Editors are locked until it ends. */
   run(action: Exclude<ContentAction, SaveAction>): Promise<ContentView>
   isLocked: boolean
-  /** Saves while the User types. The content stays in `unsaved` until the Worker confirms it. */
-  save(action: SaveAction): void
+  /** Saves while the User types. The content stays in `unsaved` until the Worker confirms it. Never rejects: tells whether it was saved. */
+  save(action: SaveAction): Promise<boolean>
   /** Edits not confirmed yet, by file path. Editors show these instead of the view. */
   unsaved: Record<string, UnsavedEdit>
   /** Slugs whose subpages are hidden in the Page list. */
@@ -23,6 +23,9 @@ export interface ContentSession {
   togglePage(slug: string): void
   /** Time of the last publication in this visit, while GitHub may not have started its workflow. */
   publishedAt: number | null
+  /** The panel of the assistant takes the place of the preview in windows without room for both. */
+  isAssistantOpen: boolean
+  closeAssistant(): void
 }
 
 export interface UnsavedEdit {

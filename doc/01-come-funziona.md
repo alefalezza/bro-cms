@@ -8,7 +8,7 @@
 
 Finché non premi **Pubblica**, i visitatori non vedono nulla di nuovo.
 
-Bro non ha un proprio server: parla direttamente con GitHub dal tuo browser.
+Bro non ha un proprio server: parla direttamente con GitHub dal tuo browser. Se accendi [l'assistente](13-assistente.md), che è facoltativo, il browser parla anche con il fornitore che scegli tu.
 
 ## Le parole da conoscere
 
@@ -31,7 +31,7 @@ Se il sito è tuo, puoi fare entrambe le cose. L'aspetto si cambia nel codice, n
 ## Cosa non fa Bro
 
 - Non ha utenti propri: chi può modificare il repository su GitHub può modificare il sito.
-- Non ha bozze condivise: le modifiche non pubblicate restano nel browser in cui le hai fatte.
+- Non ha bozze condivise: le modifiche non pubblicate restano nel browser in cui le hai fatte. Solo se usi [l'assistente](13-assistente.md), i testi che legge vanno al suo fornitore.
 - Gestisce solo le proprie pagine: quelle scritte nel codice del sito restano agli sviluppatori.
 - Non traduce i testi: può gestire [più lingue](12-lingue.md), ma le traduzioni le scrivi tu.
 - Non permette di cancellare le immagini già pubblicate.

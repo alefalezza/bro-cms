@@ -148,7 +148,7 @@ h4 { font-size:1rem; }
 .site-nav hr { align-self:stretch; margin:0 .25rem; border:0; border-left:1px solid var(--color-border); }
 /* On a telephone the icons fit in one row. */
 @media (max-width:767px) {
-  .site-nav a { padding:.6rem .5rem; }
+  .site-nav :is(a, button) { padding:.6rem .5rem; }
   .site-nav-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 /* On the corner of the icon, because there is no name beside it. */
@@ -310,6 +310,33 @@ details.card > summary + * { margin-top:1rem; }
   .preview { visibility:visible; position:fixed; inset:0; z-index:1; padding:.75rem; background:var(--color-bg); }
   /* Also keeps everything it covers out of keyboard navigation. */
   body:has(.with-preview) { visibility:hidden; }
+}
+
+/* The panel of the assistant, whose style comes from its library: here are only its place and the appearance of Bro. */
+.assistant { overflow:auto; background:var(--color-bg); }
+.assistant:focus { outline:none; }
+.bro-assistant, .bro-assistant-dialog {
+  --bro-assistant-accent:var(--color-primary-text); --bro-assistant-background:var(--color-bg); --bro-assistant-surface:var(--color-field);
+  --bro-assistant-text:var(--color-text); --bro-assistant-muted:var(--color-text-secondary); --bro-assistant-border:var(--color-border);
+  --bro-assistant-error:#a40e26; --bro-assistant-radius:6px;
+}
+.bro-assistant { height:100%; }
+.bro-assistant h2:focus { outline:none; }
+:is(.bro-assistant, .bro-assistant-dialog) button { border:1px solid transparent; background:var(--color-button); color:var(--color-text); font-size:.95rem; font-weight:500; }
+:is(.bro-assistant, .bro-assistant-dialog) button:hover:enabled { background:var(--color-button-hover); }
+:is(.bro-assistant, .bro-assistant-dialog) .bro-assistant-primary:enabled { background:var(--color-primary); }
+:is(.bro-assistant, .bro-assistant-dialog) .bro-assistant-primary:hover:enabled { background:var(--color-primary-hover); }
+.bro-assistant :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { padding:.65rem .85rem; border-color:transparent; background:var(--color-field); }
+.bro-assistant :is(input, select, textarea):focus { background:var(--color-surface); outline:2px solid var(--color-primary-text); outline-offset:-1px; }
+.bro-assistant fieldset { padding:.75rem 0; border-width:1px 0; border-radius:0; }
+@media (min-width:1200px) {
+  .site-layout:has(> .assistant:not([hidden])) { grid-template-columns:auto minmax(0, 1fr) 26rem; }
+  .assistant { position:sticky; top:1rem; height:calc(100vh - 2rem); border-left:1px solid var(--color-border); }
+}
+/* No room beside the content: like the preview, it covers the page and keeps it out of keyboard navigation. */
+@media (max-width:1199px) {
+  .assistant { visibility:visible; position:fixed; inset:0; z-index:3; }
+  body:has(.assistant:not([hidden])) { visibility:hidden; }
 }
 
 /* The symbol of the logo while something loads: a stretch of its outline runs along the rest. */

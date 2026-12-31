@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { createAssistantSite, type LatestContent } from '../../assistant/assistantSite'
 import type { ContentView } from '../../content/contentView'
 import type { CmsClient } from '../../worker/cmsClient'
 import { ErrorMessage } from '../ErrorMessage'
 import { Loader } from '../Loader'
+import { AssistantArea } from './AssistantArea'
 import { ContentContext, menusPath, pagePath, redirectsPath, type ContentSession, type SaveAction, type UnsavedEdit } from './contentContext'
 import { Languages } from './Languages'
 import { MenuEditor } from './MenuEditor'
@@ -33,37 +36,61 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
   const [locks, setLocks] = useState(0)
   const [publishedAt, setPublishedAt] = useState<number | null>(null)
   const [collapsedPages, setCollapsedPages] = useState<ReadonlySet<string>>(new Set())
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false)
   const { pathname } = useLocation()
   const baseUrl = `/sites/${owner}/${name}`
 
+  /** The same as the state, but updated at once: the assistant can act before the next render. */
+  const latest = useRef<LatestContent>({ view: null, unsaved: {}, locks: 0, screen: '' })
+  const showView = useCallback((next: ContentView) => { setView(latest.current.view = next) }, [])
+  const changeUnsaved = useCallback((change: (edits: Record<string, UnsavedEdit>) => Record<string, UnsavedEdit>) => {
+    setUnsaved(latest.current.unsaved = change(latest.current.unsaved))
+  }, [])
+  const changeLocks = useCallback((difference: number) => { setLocks(latest.current.locks += difference) }, [])
+  const openScreen = pathname.slice(baseUrl.length + 1)
+  useLayoutEffect(() => { latest.current.screen = openScreen }, [openScreen])
+
   const run = useCallback<ContentSession['run']>(async (action) => {
-    setLocks((count) => count + 1)
+    changeLocks(1)
     try {
       const next = await api.content(owner, name, action)
-      setView(next)
+      showView(next)
       if (action.type === 'publish' || action.type === 'change-destination' || action.type === 'change-languages') setPublishedAt(Date.now())
       // These actions replace the file, so an edit that could not be saved no longer applies.
       const replaced = action.type === 'discard' ? action.path
         : action.type === 'delete-page' || action.type === 'move-page' ? pagePath(action.slug) : null
-      if (replaced) setUnsaved(({ [replaced]: _replaced, ...others }) => others)
+      if (replaced) changeUnsaved(({ [replaced]: _replaced, ...others }) => others)
       return next
     } finally {
-      setLocks((count) => count - 1)
+      changeLocks(-1)
     }
-  }, [api, owner, name])
+  }, [api, owner, name, showView, changeUnsaved, changeLocks])
 
   const save = useCallback((action: SaveAction) => {
     const path = savedPath(action)
-    setUnsaved((edits) => ({ ...edits, [path]: { action, pending: (edits[path]?.pending ?? 0) + 1, error: null } }))
-    const settle = (failure: unknown) => setUnsaved((edits) => {
+    changeUnsaved((edits) => ({ ...edits, [path]: { action, pending: (edits[path]?.pending ?? 0) + 1, error: null } }))
+    const settle = (failure: unknown) => changeUnsaved((edits) => {
       const { [path]: edit, ...others } = edits
       if (!edit) return edits
       const pending = edit.pending - 1
       // Every save contains the whole file, so only the last result matters.
       return pending === 0 && failure === null ? others : { ...others, [path]: { ...edit, pending, error: failure } }
     })
-    api.content(owner, name, action).then((next) => { setView(next); settle(null) }, settle)
-  }, [api, owner, name])
+    return api.content(owner, name, action).then(
+      (next) => { showView(next); settle(null); return true },
+      (failure) => { settle(failure); return false },
+    )
+  }, [api, owner, name, showView, changeUnsaved])
+
+  const assistantSite = useMemo(() => createAssistantSite({ latest: () => latest.current, save, run }), [save, run])
+  const assistantButton = useRef<HTMLButtonElement>(null)
+  const toggleAssistant = useCallback(() => setIsAssistantOpen((isOpen) => !isOpen), [])
+  const closeAssistant = useCallback(() => setIsAssistantOpen(false), [])
+  const closeAssistantPanel = useCallback(() => {
+    // In a narrow window the button is hidden until the panel is closed.
+    flushSync(() => setIsAssistantOpen(false))
+    assistantButton.current?.focus()
+  }, [])
 
   const togglePage = useCallback((slug: string) => setCollapsedPages((slugs) => {
     const next = new Set(slugs)
@@ -87,8 +114,8 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
   }, [hasUnsaved])
 
   const session = useMemo<ContentSession | null>(
-    () => view && { api, owner, name, baseUrl, view, run, isLocked: locks > 0, save, unsaved, collapsedPages, togglePage, publishedAt },
-    [api, owner, name, baseUrl, view, run, locks, save, unsaved, collapsedPages, togglePage, publishedAt],
+    () => view && { api, owner, name, baseUrl, view, run, isLocked: locks > 0, save, unsaved, collapsedPages, togglePage, publishedAt, isAssistantOpen, closeAssistant },
+    [api, owner, name, baseUrl, view, run, locks, save, unsaved, collapsedPages, togglePage, publishedAt, isAssistantOpen, closeAssistant],
   )
 
   if (!session) {
@@ -99,7 +126,7 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
   return (
     <ContentContext value={session}>
       <div className="site-layout">
-        <SiteNav />
+        <SiteNav assistantButton={assistantButton} onAssistant={toggleAssistant} />
         <div className="site-content">
           {failed.length > 0 && <ErrorMessage error={failed[0].error} onRetry={() => failed.forEach(({ action }) => save(action))} />}
           <ScreenErrorBoundary address={pathname}>
@@ -115,6 +142,7 @@ export function ContentArea({ api, owner, name }: ContentAreaProps) {
             </Routes>
           </ScreenErrorBoundary>
         </div>
+        <AssistantArea site={assistantSite} screen={openScreen} isOpen={isAssistantOpen} onClose={closeAssistantPanel} />
       </div>
     </ContentContext>
   )

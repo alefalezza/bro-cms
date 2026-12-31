@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, CodeXml, EyeOff, FilePenLine, FolderGit2, HeartHandshake, History, Image, Languages, LayoutGrid, ListTree, LogIn, MonitorDown,
+  ArrowLeft, ArrowRight, Bot, CodeXml, EyeOff, FilePenLine, FolderGit2, HeartHandshake, History, Image, Languages, LayoutGrid, ListTree, LogIn, MonitorDown,
   MonitorSmartphone, PiggyBank, Rocket, Save, SearchCheck, Server, ShieldCheck, Sparkles,
 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -22,7 +22,7 @@ const reasons = [
   { Icon: Sparkles, title: 'Semplice', text: 'Scrivi, guardi l’anteprima, premi Pubblica. Bro si usa dal browser: non c’è niente da installare.' },
   { Icon: PiggyBank, title: 'Gratis, davvero', text: 'Bro non costa nulla e non ha versioni a pagamento. Anche GitHub Pages è gratis, con un repository pubblico.' },
   { Icon: ShieldCheck, title: 'Sicuro', text: 'Il sito è fatto di file statici: nessun database e nessun pannello di amministrazione da attaccare. Bro accede solo ai repository che scegli tu.' },
-  { Icon: EyeOff, title: 'Privato', text: 'Bro non ha un server: il tuo browser parla direttamente con GitHub e il token resta lì. Niente cookie, niente statistiche.' },
+  { Icon: EyeOff, title: 'Privato', text: 'Bro non ha un server: il tuo browser parla direttamente con GitHub e il token resta lì. Niente cookie, niente statistiche. Solo se accendi l’assistente, ciò che legge va al fornitore che scegli tu.' },
   {
     Icon: HeartHandshake, title: 'Open source',
     text: <>Il codice è pubblico, con <a href={`${repositoryUrl}/blob/master/LICENSE`} target="_blank" rel="noreferrer">licenza MIT</a>. I contenuti sono file nel tuo repository: se un giorno ci lasciamo, resta tutto a te.</>,
@@ -48,8 +48,9 @@ const features = [
   { Icon: Server, title: 'GitHub Pages o FTP', text: 'Pubblichi su GitHub Pages o sul tuo hosting, via FTP o FTPS.' },
   { Icon: History, title: 'Storia completa', text: 'Ogni pubblicazione è un commit: su GitHub vedi che cosa è cambiato e quando.' },
   { Icon: ShieldCheck, title: 'Sicurezza di un sito statico', text: 'Online ci sono solo file: nessun database e nessun CMS da aggiornare sul server.' },
-  { Icon: EyeOff, title: 'Privacy completa', text: 'Nessun server di Bro, nessun cookie, nessuna statistica. Token e bozze restano nel tuo browser.' },
+  { Icon: EyeOff, title: 'Privacy completa', text: 'Nessun server di Bro, nessun cookie, nessuna statistica. Token e bozze restano nel tuo browser; se accendi l’assistente, i testi che legge vanno al fornitore che hai scelto.' },
   { Icon: MonitorDown, title: 'Installabile come app', text: 'Se il tuo browser lo permette, installi Bro come una normale applicazione (PWA). La guida si legge anche offline.' },
+  { Icon: Bot, title: 'Assistente facoltativo', text: 'Ti aiuta con i testi e con Bro, e cambia una bozza solo se confermi. Serve un account presso un fornitore di AI, che può avere un costo, o un programma sul tuo computer.' },
   {
     Icon: CodeXml, title: 'Codice aperto',
     text: <>La licenza è open source: puoi modificare il codice o <a href={repositoryUrl} target="_blank" rel="noreferrer">contribuire allo sviluppo su GitHub</a>.</>,

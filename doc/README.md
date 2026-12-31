@@ -18,6 +18,7 @@ Questa guida è per chi vuole usare Bro sul proprio sito. Bastano poche basi: sa
 10. [Personalizzare il sito](10-personalizzare.md)
 11. [Problemi e soluzioni](11-problemi.md)
 12. [Un sito in più lingue](12-lingue.md)
+13. [L'assistente](13-assistente.md)
 
 ## Percorso rapido
 

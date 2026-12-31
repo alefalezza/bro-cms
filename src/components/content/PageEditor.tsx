@@ -20,17 +20,23 @@ import { firstLevel, languageQuery } from './useSiteLanguage'
 
 /** Same width as in App.css: from here the preview fits beside the editor. */
 const sideBySide = '(min-width:1200px)'
+/** From here also the assistant fits. */
+const besideAssistant = '(min-width:1600px)'
 
 export function PageEditor() {
   const slug = (useParams()['*'] ?? '').replace(/\/$/, '')
-  const { view, baseUrl } = useContent()
+  const { view, baseUrl, isAssistantOpen, closeAssistant } = useContent()
   const hasRoom = useMediaQuery(sideBySide)
+  const isReplaced = !useMediaQuery(besideAssistant) && isAssistantOpen
   /** Null until the User opens or closes the preview: until then it follows the width of the window. */
   const [previewChoice, setPreviewChoice] = useState<boolean | null>(null)
-  const isPreviewOpen = previewChoice ?? hasRoom
+  const isPreviewOpen = !isReplaced && (previewChoice ?? hasRoom)
+  // The assistant has closed the preview: it comes back only where there is room for it.
+  if (isReplaced && previewChoice) setPreviewChoice(null)
   const { container, focus } = useMoveFocus<HTMLElement>()
   /** The button in use disappears: continues from the opposite one. */
   const choosePreview = (isOpen: boolean) => {
+    if (isOpen && isReplaced) closeAssistant()
     setPreviewChoice(isOpen)
     focus(isOpen ? '.preview [aria-label="Chiudi anteprima"]' : '.open-preview')
   }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HashRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import './App.css'
+import { endAssistantSession } from './assistant/sessionEnd'
+import { clearTabData, githubTokenStorageKey } from './auth/githubAuth'
 import logo from './assets/logo-h.svg?raw'
 import { ErrorMessage } from './components/ErrorMessage'
 import { Footer } from './components/Footer'
@@ -45,8 +47,23 @@ function Shell({ watchVersion }: AppProps) {
 
   // Runs after the session has ended for any reason, so a failed Worker cannot keep the user signed in.
   useEffect(() => {
-    if (!token) api.clear().catch((error) => console.error('Worker cleanup failed:', error))
+    if (token) return
+    api.clear().catch((error) => console.error('Worker cleanup failed:', error))
+    endAssistantSession()
+    // Also at the start, for a tab that was closed or suspended during the logout.
+    clearTabData()
   }, [api, token])
+
+  // A logout in another tab cannot reach what this one holds.
+  useEffect(() => {
+    const endWithOtherTab = ({ key, newValue, storageArea }: StorageEvent) => {
+      if (storageArea !== localStorage || newValue !== null || (key !== null && key !== githubTokenStorageKey)) return
+      endAssistantSession()
+      clearTabData()
+    }
+    window.addEventListener('storage', endWithOtherTab)
+    return () => window.removeEventListener('storage', endWithOtherTab)
+  }, [])
 
   const handleLogout = async () => {
     // A Worker that does not answer must not prevent logout, but the User must know what is at risk.
