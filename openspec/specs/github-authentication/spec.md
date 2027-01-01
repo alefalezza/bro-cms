@@ -37,7 +37,7 @@ The system SHALL validate a submitted token with GitHub, ignoring surrounding sp
 - **THEN** the system explains the failure, offers a retry, and does not show an empty list
 
 ### Requirement: Credential lifetime
-The system SHALL keep an authenticated token in browser storage until the User signs out or GitHub rejects it with an authentication failure. Any other failure SHALL preserve the token. On logout or rejection, the system SHALL make a best-effort attempt to remove Bro-owned data, identified by the `bro_` prefix, from localStorage, sessionStorage, IndexedDB, and Cache Storage, and to clear the Worker session, while preserving unrelated data. Logout SHALL NOT wait for the Worker.
+The system SHALL keep an authenticated token in browser storage until the User signs out or GitHub rejects it with an authentication failure. Any other failure SHALL preserve the token. On logout, the system SHALL make a best-effort attempt to remove Bro-owned data, identified by the `bro_` prefix, from localStorage, sessionStorage, IndexedDB, and Cache Storage, and to clear the Worker session, while preserving unrelated data; on rejection, it SHALL remove the stored token and clear the Worker session but keep drafts. Logout SHALL NOT wait for the Worker.
 
 #### Scenario: Persistent sign-in
 - **WHEN** the User returns after closing the browser

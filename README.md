@@ -80,7 +80,7 @@ After every push to `master`, `.github/workflows/deploy.yml` runs lint, tests, b
 
 ## Installable application
 
-Bro and its guide are one progressive web app: `public/manifest.webmanifest` describes it, and the service worker written by `pwa/build.ts` keeps a copy of every file in `dist/`, so that both open without a connection. A new version waits until the User accepts it or closes every window. `pnpm dev` and `pnpm guide` register no service worker. To try it, run the three builds and serve `dist/` from a directory named `bro-cms`.
+Bro and its guide are one progressive web app: `public/manifest.webmanifest` describes it, and the service worker written by `pwa/build.ts` keeps a copy of the files in `dist/` that Bro and the guide need, so that both open without a connection. A new version waits until the User accepts it or closes every window. `pnpm dev` and `pnpm guide` register no service worker. To try it, run the three builds and serve `dist/` from a directory named `bro-cms`.
 
 Deleting `sw.js` does not remove it from the browsers that have it. To do that, remove the step `pnpm pwa:build` from the workflow, which would overwrite it, remove the registrations in `src/main.tsx` and `doc/.vitepress/config.ts`, and publish this file as `public/sw.js`:
 
